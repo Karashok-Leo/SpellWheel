@@ -1,0 +1,72 @@
+package karashokleo.spell_wheel;
+
+public final class WheelLayout
+{
+    public static final double TAU = Math.PI * 2.0;
+    public static final double TOP = -Math.PI / 2.0;
+    public static final float DEAD = 22;
+    public static final int MAX_SECTORS = 12;
+
+    public record Ring(int first, int count, float inner, float outer)
+    {
+        double step()
+        {
+            return TAU / count;
+        }
+
+        double angle(int index)
+        {
+            return TOP + index * step();
+        }
+
+        float midRadius()
+        {
+            return (inner + outer) / 2f;
+        }
+    }
+
+    public static int capacity(int width, int height)
+    {
+        float outer = availableRadius(width, height);
+        if (outer >= 105)
+        {
+            return 20;
+        }
+        return outer >= 67 ? MAX_SECTORS : 8;
+    }
+
+    public static Ring[] rings(int count, int width, int height)
+    {
+        float max = availableRadius(width, height);
+        if (count <= MAX_SECTORS)
+        {
+            float outer = Math.min(max, count > 8 ? 76 : 64);
+            return new Ring[]{new Ring(0, count, Math.min(DEAD, outer * .45f), outer)};
+        }
+        return new Ring[]{new Ring(0, 8, DEAD, 62), new Ring(8, count - 8, 62, Math.min(max, 111))};
+    }
+
+    public static int hit(Ring[] rings, double x, double y)
+    {
+        double radius = Math.hypot(x, y);
+        if (rings.length == 0 || radius < rings[0].inner())
+        {
+            return -1;
+        }
+        for (int i = 0; i < rings.length; i++)
+        {
+            var ring = rings[i];
+            if (radius < ring.outer() || i == rings.length - 1)
+            {
+                double relative = (Math.atan2(y, x) - TOP + ring.step() / 2.0 + TAU) % TAU;
+                return ring.first() + (int) (relative / ring.step());
+            }
+        }
+        return -1;
+    }
+
+    private static float availableRadius(int width, int height)
+    {
+        return Math.max(34, Math.min(width / 2f - 12, height / 2f - 31));
+    }
+}

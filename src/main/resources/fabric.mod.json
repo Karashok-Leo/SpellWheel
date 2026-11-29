@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "spell_wheel",
+  "version": "${version}",
+  "name": "Spell Wheel",
+  "description": "Toggleable Spell Engine radial casting and a compact vanilla-style spell bar.",
+  "authors": [
+    "Karashok-Leo"
+  ],
+  "contact": {
+    "sources": "https://github.com/Karashok-Leo/SpellWheel"
+  },
+  "license": "LGPLv2.1",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "karashokleo.spell_wheel.WheelClient"
+    ]
+  },
+  "mixins": [
+    "spell_wheel.mixins.json"
+  ],
+  "depends": {
+    "minecraft": "1.20.1",
+    "java": ">=17",
+    "fabricloader": ">=0.15.0",
+    "fabric-api": ">=0.92.2+1.20.1",
+    "spell_engine": "=0.15.12+1.20.1"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "required": true,
+  "package": "karashokleo.spell_wheel.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "client": [
+    "KeyboardMixin",
+    "MinecraftUseMixin",
+    "SpellHudMixin",
+    "SpellInputMixin",
+    "SpellSlotMixin",
+    "UseKeyAccessor"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

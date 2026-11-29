@@ -1,0 +1,178 @@
+package karashokleo.spell_wheel;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.font.TextRenderer;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.text.Text;
+import net.minecraft.util.Arm;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.math.Vec2f;
+import net.spell_engine.client.gui.Drawable;
+import net.spell_engine.client.gui.HudKeyVisuals;
+import net.spell_engine.client.gui.HudRenderHelper.SpellHotBarWidget;
+import net.spell_engine.client.gui.HudRenderHelper.SpellHotBarWidget.KeyBindingViewModel;
+import net.spell_engine.client.input.SpellHotbar;
+import net.spell_engine.client.util.Rect;
+
+import java.util.ArrayList;
+
+public final class SpellHud
+{
+    private static final Identifier WIDGETS = new Identifier("textures/gui/widgets.png");
+
+    private SpellHud()
+    {
+    }
+
+    public static void render(DrawContext context, int width, int height, SpellHotBarWidget.ViewModel model)
+    {
+        var client = MinecraftClient.getInstance();
+        var player = client.player;
+        var spells = model.spells();
+        if (spells.isEmpty())
+        {
+            SpellHotBarWidget.lastRendered = null;
+            return;
+        }
+
+        var slots = SpellHotbar.INSTANCE.slots;
+        boolean wheelMode = WheelClient.enabled();
+        var selected = wheelMode ? WheelClient.selectedSlot(player) : null;
+        var visible = new ArrayList<Integer>(spells.size());
+        for (int i = 0; i < spells.size(); i++)
+        {
+            if (!wheelMode || i >= slots.size() || WheelClient.selectable(slots.get(i)))
+            {
+                visible.add(i);
+            }
+        }
+        if (visible.isEmpty())
+        {
+            SpellHotBarWidget.lastRendered = null;
+            return;
+        }
+
+        var layout = HudLayout.create(width, height, visible.size(), player != null
+            && player.getMainArm() == Arm.RIGHT && !player.getOffHandStack().isEmpty(), wheelMode);
+        int x0 = layout.left();
+        SpellHotBarWidget.lastRendered = new Rect(new Vec2f(x0, layout.top() - (wheelMode ? 0 : 10)),
+            new Vec2f(x0 + layout.width(), layout.bottomRowY() + HudLayout.ROW_HEIGHT));
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        context.setShaderColor(1, 1, 1, 1);
+
+        int next = 0;
+        for (int row = 0; row < layout.rows(); row++)
+        {
+            int x = layout.rowX(row);
+            int y = layout.rowY(row);
+            int count = layout.slots(row);
+            drawRow(context, x, y, count);
+            for (int slot = 0; slot < count; slot++, x += HudLayout.CELL)
+            {
+                int index = visible.get(next++);
+                var spell = spells.get(index);
+                if (selected != null && index < slots.size() && slots.get(index) == selected)
+                {
+                    widget(context, x - 1, y - 1, 0, 22, 24, 24);
+                }
+                if (spell.iconId() != null)
+                {
+                    context.drawTexture(spell.iconId(), x + 3, y + 3, 0, 0, 16, 16, 16, 16);
+                } else if (spell.itemStack() != null)
+                {
+                    context.drawItem(spell.itemStack(), x + 3, y + 3);
+                }
+                cooldown(context, spell.cooldown(), x + 3, y + 3);
+                if (!wheelMode)
+                {
+                    drawKeyHints(context, client.textRenderer, spell, x + 11, y + 2);
+                }
+            }
+        }
+
+        if (selected != null)
+        {
+            centerLabel(context, client.textRenderer, WheelClient.spellName(selected), layout.centerX(),
+                layout.top() - 11, layout.labelWidth(), WheelClient.schoolColor(selected));
+        }
+        context.setShaderColor(1, 1, 1, 1);
+        RenderSystem.disableBlend();
+    }
+
+    private static void drawRow(DrawContext context, int x, int y, int count)
+    {
+        int h = HudLayout.ROW_HEIGHT;
+        widget(context, x, y, 0, 0, 1, h);
+        for (int i = 0; i < count; i++)
+        {
+            widget(context, x + 1 + i * HudLayout.CELL, y, 1 + i * HudLayout.CELL, 0, HudLayout.CELL, h);
+        }
+        widget(context, x + 1 + count * HudLayout.CELL, y, 181, 0, 1, h);
+    }
+
+    private static void widget(DrawContext context, int x, int y, int u, int v, int w, int h)
+    {
+        context.drawTexture(WIDGETS, x, y, u, v, w, h, 256, 256);
+    }
+
+    private static void drawKeyHints(DrawContext context, TextRenderer font,
+                                     SpellHotBarWidget.SpellViewModel spell, int center, int bottom)
+    {
+        var key = spell.keybinding();
+        if (key == null || key.drawable() == null && key.label().isEmpty())
+        {
+            return;
+        }
+        var modifier = spell.modifier();
+        if (modifier == null)
+        {
+            drawKey(context, font, key, center, bottom);
+        } else
+        {
+            int a = modifier.width(font);
+            int b = key.width(font);
+            int left = center + 2 - (a + b) / 2;
+            drawKey(context, font, modifier, left + a / 2, bottom);
+            drawKey(context, font, key, left + a + 1 + b / 2, bottom);
+        }
+    }
+
+    private static void drawKey(DrawContext context, TextRenderer font, KeyBindingViewModel key, int center, int bottom)
+    {
+        if (key.drawable() != null)
+        {
+            key.drawable().draw(context, center, bottom, Drawable.Anchor.CENTER, Drawable.Anchor.TRAILING);
+        } else if (!key.label().isEmpty())
+        {
+            int width = font.getWidth(key.label());
+            int left = center - width / 2;
+            HudKeyVisuals.buttonLeading.draw(context, left, bottom, Drawable.Anchor.TRAILING, Drawable.Anchor.TRAILING);
+            HudKeyVisuals.buttonCenter.drawFlexibleWidth(context, left, bottom, width, Drawable.Anchor.TRAILING);
+            HudKeyVisuals.buttonTrailing.draw(context, left + width, bottom, Drawable.Anchor.LEADING, Drawable.Anchor.TRAILING);
+            context.drawCenteredTextWithShadow(font, key.label(), center, bottom - 10, 0xFFFFFF);
+        }
+    }
+
+    public static void cooldown(DrawContext context, float fraction, int x, int y)
+    {
+        if (fraction <= 0)
+        {
+            return;
+        }
+        int amount = Math.min(16, Math.round(fraction * 16));
+        context.fill(x, y + 16 - amount, x + 16, y + 16, 0xAA121724);
+    }
+
+    public static void centerLabel(DrawContext context, TextRenderer font, Text label, int x, int y, int max, int color)
+    {
+        if (font.getWidth(label) <= max)
+        {
+            context.drawCenteredTextWithShadow(font, label, x, y, color);
+            return;
+        }
+        String text = font.trimToWidth(label.getString(), Math.max(0, max - font.getWidth("…"))) + "…";
+        context.drawCenteredTextWithShadow(font, text, x, y, color);
+    }
+}
