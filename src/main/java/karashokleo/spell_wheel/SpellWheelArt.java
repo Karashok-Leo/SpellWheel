@@ -5,7 +5,7 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.render.*;
 import org.joml.Matrix4f;
 
-public final class WheelArt
+public final class SpellWheelArt
 {
     public static final int TOP_SHADE = 0x5C171021;
     public static final int BOTTOM_SHADE = 0x9A10091A;
@@ -15,7 +15,7 @@ public final class WheelArt
     private final BufferBuilder buffer;
     private final Matrix4f matrix;
 
-    public WheelArt(DrawContext context, int cx, int cy, float pixel)
+    public SpellWheelArt(DrawContext context, int cx, int cy, float pixel)
     {
         this.cx = cx;
         this.cy = cy;
@@ -43,7 +43,7 @@ public final class WheelArt
 
         for (int i = 0; i < 24; i++)
         {
-            double a = angle + i * WheelLayout.TAU / 24;
+            double a = angle + i * SpellWheelLayout.TAU / 24;
             boolean major = i % 3 == 0;
             int c = mix(i == 0 ? 0xFFFBEFD7 : major ? 0xFFEBD1A3 : 0xC7AF7D55, accent, .54f);
             radialJewel(rim + 3.5f, a, i == 0 ? 2.9f : major ? 2.2f : 1.05f,
@@ -51,7 +51,7 @@ public final class WheelArt
         }
     }
 
-    public void slice(WheelLayout.Ring ring, double a, int school, boolean hot, boolean chosen)
+    public void slice(SpellWheelLayout.Ring ring, double a, int school, boolean hot, boolean chosen)
     {
         double half = ring.step() * .5;
         double gap = Math.min(.037, half * .15);
@@ -111,7 +111,7 @@ public final class WheelArt
     private void radialJewel(float radius, double a, float tangential, float radial, int color)
     {
         jewel(cx + radius * (float) Math.cos(a), cy + radius * (float) Math.sin(a),
-            tangential, radial, a - WheelLayout.TOP, color);
+            tangential, radial, a - SpellWheelLayout.TOP, color);
     }
 
     public void finish()
@@ -127,7 +127,7 @@ public final class WheelArt
 
     private void ring(float inner, float outer, int a, int b)
     {
-        arc(inner, outer, 0, WheelLayout.TAU, a, b);
+        arc(inner, outer, 0, SpellWheelLayout.TAU, a, b);
     }
 
     private void arc(float inner, float outer, double from, double to, int c)
@@ -142,7 +142,7 @@ public final class WheelArt
 
     private void arc(float inner, float outer, double from, double to, int a, int b, float sideInset)
     {
-        boolean caps = to - from < WheelLayout.TAU - 1e-4;
+        boolean caps = to - from < SpellWheelLayout.TAU - 1e-4;
         // Keep chord error below roughly 0.1 physical pixel on the longest ring.
         int segments = Math.max(2, (int) Math.ceil((to - from) * Math.sqrt(outer / feather)));
         if (inner == 0)
@@ -165,8 +165,7 @@ public final class WheelArt
         strip(outer - feather, outer + feather, b, transparent(b), from, to, segments, caps, sideInset);
     }
 
-    private void strip(float r0, float r1, int c0, int c1, double from, double to, int n, boolean caps,
-                       float sideInset)
+    private void strip(float r0, float r1, int c0, int c1, double from, double to, int n, boolean caps, float sideInset)
     {
         double width = to - from;
         // Convert a constant-width border into a separate angular inset at each radius.
@@ -194,8 +193,7 @@ public final class WheelArt
         }
     }
 
-    private void polarQuad(float r0, float r1, double a0, double a1, double b0, double b1,
-                           int ca0, int ca1, int cb0, int cb1)
+    private void polarQuad(float r0, float r1, double a0, double a1, double b0, double b1, int ca0, int ca1, int cb0, int cb1)
     {
         polar(r0, a0, ca0);
         polar(r1, a1, ca1);

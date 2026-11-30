@@ -1,6 +1,6 @@
 package karashokleo.spell_wheel;
 
-public final class WheelLayout
+public final class SpellWheelLayout
 {
     public static final double TAU = Math.PI * 2.0;
     public static final double TOP = -Math.PI / 2.0;

@@ -13,28 +13,30 @@ import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
 
-public final class WheelScreen extends Screen
+public final class SpellWheelScreen extends Screen
 {
     private final List<SpellHotbar.Slot> spells;
     private final Identifier selection;
     private final KeyBinding trigger;
+    private final KeyBinding toggle;
     private final int accent;
     private int page;
     private boolean centered;
-    private double dialAngle = WheelLayout.TOP;
+    private double dialAngle = SpellWheelLayout.TOP;
     private float gazeX, gazeY;
     private boolean gazeOutside;
 
-    public WheelScreen(List<SpellHotbar.Slot> spells, Identifier selection, KeyBinding trigger)
+    public SpellWheelScreen(List<SpellHotbar.Slot> spells, Identifier selection, KeyBinding trigger, KeyBinding toggle)
     {
         super(Text.translatable("spell_wheel.title"));
         this.spells = spells;
         this.selection = selection;
         this.trigger = trigger;
+        this.toggle = toggle;
         this.accent = spells.stream()
             .filter(slot -> slot.spell().id().equals(selection))
             .findFirst()
-            .map(WheelClient::schoolColor)
+            .map(SpellWheelClient::schoolColor)
             .orElse(0xDACFBA);
     }
 
@@ -64,7 +66,7 @@ public final class WheelScreen extends Screen
 
     private int capacity()
     {
-        return WheelLayout.capacity(width, height);
+        return SpellWheelLayout.capacity(width, height);
     }
 
     private int pages()
@@ -77,9 +79,9 @@ public final class WheelScreen extends Screen
         return Math.min(page, pages() - 1) * capacity();
     }
 
-    private WheelLayout.Ring[] rings()
+    private SpellWheelLayout.Ring[] rings()
     {
-        return WheelLayout.rings(Math.min(capacity(), spells.size() - first()), width, height);
+        return SpellWheelLayout.rings(Math.min(capacity(), spells.size() - first()), width, height);
     }
 
     @Override
@@ -97,7 +99,7 @@ public final class WheelScreen extends Screen
         double dx = client.mouse.getX() * width / window.getWidth() - cx;
         double dy = client.mouse.getY() * height / window.getHeight() - cy;
         double distance = Math.hypot(dx, dy);
-        int hover = WheelLayout.hit(rings, dx, dy);
+        int hover = SpellWheelLayout.hit(rings, dx, dy);
         if (distance >= 3)
         {
             dialAngle = Math.atan2(dy, dx);
@@ -105,9 +107,9 @@ public final class WheelScreen extends Screen
         float rim = rings[rings.length - 1].outer();
         float hub = rings[0].inner() - 3;
 
-        context.fillGradient(0, 0, width, height, WheelArt.TOP_SHADE, WheelArt.BOTTOM_SHADE);
+        context.fillGradient(0, 0, width, height, SpellWheelArt.TOP_SHADE, SpellWheelArt.BOTTOM_SHADE);
         float pixel = (float) width / client.getWindow().getFramebufferWidth();
-        var art = new WheelArt(context, cx, cy, pixel);
+        var art = new SpellWheelArt(context, cx, cy, pixel);
         // The ornament follows the cursor; spell sectors remain stable targets.
         art.base(hub, rim, accent, dialAngle);
         for (var ring : rings)
@@ -117,7 +119,7 @@ public final class WheelScreen extends Screen
                 int index = ring.first() + i;
                 var slot = spells.get(first + index);
                 boolean chosen = slot.spell().id().equals(selection);
-                art.slice(ring, ring.angle(i), WheelClient.schoolColor(slot), index == hover, chosen);
+                art.slice(ring, ring.angle(i), SpellWheelClient.schoolColor(slot), index == hover, chosen);
             }
         }
 
@@ -128,7 +130,7 @@ public final class WheelScreen extends Screen
             {
                 int index = ring.first() + i;
                 var slot = spells.get(first + index);
-                art.plate(iconX(cx, ring, i), iconY(cy, ring, i), halfSpacing, WheelClient.schoolColor(slot),
+                art.plate(iconX(cx, ring, i), iconY(cy, ring, i), halfSpacing, SpellWheelClient.schoolColor(slot),
                     index == hover, slot.spell().id().equals(selection));
             }
         }
@@ -170,9 +172,9 @@ public final class WheelScreen extends Screen
         if (hover >= 0)
         {
             var slot = spells.get(first + hover);
-            var label = WheelClient.spellName(slot);
+            var label = SpellWheelClient.spellName(slot);
             int y = Math.max(4, cy - (int) rim - 23);
-            SpellHud.centerLabel(context, textRenderer, label, cx, y, width - 18, WheelClient.schoolColor(slot));
+            SpellHud.centerLabel(context, textRenderer, label, cx, y, width - 18, SpellWheelClient.schoolColor(slot));
         }
         if (pages() > 1)
         {
@@ -206,12 +208,12 @@ public final class WheelScreen extends Screen
         gazeOutside = outside;
     }
 
-    private static int iconX(int cx, WheelLayout.Ring ring, int index)
+    private static int iconX(int cx, SpellWheelLayout.Ring ring, int index)
     {
         return cx + (int) Math.round(Math.cos(ring.angle(index)) * ring.midRadius()) - 8;
     }
 
-    private static int iconY(int cy, WheelLayout.Ring ring, int index)
+    private static int iconY(int cy, SpellWheelLayout.Ring ring, int index)
     {
         return cy + (int) Math.round(Math.sin(ring.angle(index)) * ring.midRadius()) - 8;
     }
@@ -225,6 +227,17 @@ public final class WheelScreen extends Screen
     public boolean shouldPause()
     {
         return false;
+    }
+
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers)
+    {
+        if (client != null && toggle.matchesKey(keyCode, scanCode))
+        {
+            SpellWheelClient.toggleMode(client);
+            return true;
+        }
+        return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
     @Override
@@ -246,7 +259,10 @@ public final class WheelScreen extends Screen
     @Override
     public boolean mouseClicked(double x, double y, int button)
     {
-        if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT && !trigger.matchesMouse(button))
+        if (client != null && toggle.matchesMouse(button))
+        {
+            SpellWheelClient.toggleMode(client);
+        } else if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT && !trigger.matchesMouse(button))
         {
             close();
         }
@@ -275,14 +291,15 @@ public final class WheelScreen extends Screen
 
     private void choose(double x, double y)
     {
+        SpellWheelClient.releaseWheel();
         if (client == null)
         {
             return;
         }
-        int index = WheelLayout.hit(rings(), x - (double) width / 2, y - (double) height / 2);
+        int index = SpellWheelLayout.hit(rings(), x - (double) width / 2, y - (double) height / 2);
         if (index >= 0 && client.isWindowFocused())
         {
-            WheelClient.select(client, spells.get(first() + index).spell().id());
+            SpellWheelClient.select(client, spells.get(first() + index).spell().id());
         }
         close();
     }

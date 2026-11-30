@@ -14,7 +14,7 @@
   "environment": "client",
   "entrypoints": {
     "client": [
-      "karashokleo.spell_wheel.WheelClient"
+      "karashokleo.spell_wheel.SpellWheelClient"
     ]
   },
   "mixins": [

@@ -37,12 +37,12 @@ public final class SpellHud
         }
 
         var slots = SpellHotbar.INSTANCE.slots;
-        boolean wheelMode = WheelClient.enabled();
-        var selected = wheelMode ? WheelClient.selectedSlot(player) : null;
+        boolean wheelMode = SpellWheelClient.enabled();
+        var selected = wheelMode ? SpellWheelClient.selectedSlot(player) : null;
         var visible = new ArrayList<Integer>(spells.size());
         for (int i = 0; i < spells.size(); i++)
         {
-            if (!wheelMode || i >= slots.size() || WheelClient.selectable(slots.get(i)))
+            if (!wheelMode || i >= slots.size() || SpellWheelClient.selectable(slots.get(i)))
             {
                 visible.add(i);
             }
@@ -53,11 +53,11 @@ public final class SpellHud
             return;
         }
 
-        var layout = HudLayout.create(width, height, visible.size(), player != null
+        var layout = SpellHudLayout.create(width, height, visible.size(), player != null
             && player.getMainArm() == Arm.RIGHT && !player.getOffHandStack().isEmpty(), wheelMode);
         int x0 = layout.left();
         SpellHotBarWidget.lastRendered = new Rect(new Vec2f(x0, layout.top() - (wheelMode ? 0 : 10)),
-            new Vec2f(x0 + layout.width(), layout.bottomRowY() + HudLayout.ROW_HEIGHT));
+            new Vec2f(x0 + layout.width(), layout.bottomRowY() + SpellHudLayout.ROW_HEIGHT));
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         context.setShaderColor(1, 1, 1, 1);
@@ -69,7 +69,7 @@ public final class SpellHud
             int y = layout.rowY(row);
             int count = layout.slots(row);
             drawRow(context, x, y, count);
-            for (int slot = 0; slot < count; slot++, x += HudLayout.CELL)
+            for (int slot = 0; slot < count; slot++, x += SpellHudLayout.CELL)
             {
                 int index = visible.get(next++);
                 var spell = spells.get(index);
@@ -94,8 +94,8 @@ public final class SpellHud
 
         if (selected != null)
         {
-            centerLabel(context, client.textRenderer, WheelClient.spellName(selected), layout.centerX(),
-                layout.top() - 11, layout.labelWidth(), WheelClient.schoolColor(selected));
+            centerLabel(context, client.textRenderer, SpellWheelClient.spellName(selected), layout.centerX(),
+                layout.top() - 11, layout.labelWidth(), SpellWheelClient.schoolColor(selected));
         }
         context.setShaderColor(1, 1, 1, 1);
         RenderSystem.disableBlend();
@@ -103,13 +103,13 @@ public final class SpellHud
 
     private static void drawRow(DrawContext context, int x, int y, int count)
     {
-        int h = HudLayout.ROW_HEIGHT;
+        int h = SpellHudLayout.ROW_HEIGHT;
         widget(context, x, y, 0, 0, 1, h);
         for (int i = 0; i < count; i++)
         {
-            widget(context, x + 1 + i * HudLayout.CELL, y, 1 + i * HudLayout.CELL, 0, HudLayout.CELL, h);
+            widget(context, x + 1 + i * SpellHudLayout.CELL, y, 1 + i * SpellHudLayout.CELL, 0, SpellHudLayout.CELL, h);
         }
-        widget(context, x + 1 + count * HudLayout.CELL, y, 181, 0, 1, h);
+        widget(context, x + 1 + count * SpellHudLayout.CELL, y, 181, 0, 1, h);
     }
 
     private static void widget(DrawContext context, int x, int y, int u, int v, int w, int h)
@@ -117,8 +117,7 @@ public final class SpellHud
         context.drawTexture(WIDGETS, x, y, u, v, w, h, 256, 256);
     }
 
-    private static void drawKeyHints(DrawContext context, TextRenderer font,
-                                     SpellHotBarWidget.SpellViewModel spell, int center, int bottom)
+    private static void drawKeyHints(DrawContext context, TextRenderer font, SpellHotBarWidget.SpellViewModel spell, int center, int bottom)
     {
         var key = spell.keybinding();
         if (key == null || key.drawable() == null && key.label().isEmpty())

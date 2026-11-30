@@ -1,13 +1,22 @@
 package karashokleo.spell_wheel;
 
-public record HudLayout(int centerX, int bottomRowY, int rows, int stepY, int labelWidth, int base, int firstExtraRow, int extraRows)
+public record SpellHudLayout(
+    int centerX,
+    int bottomRowY,
+    int rows,
+    int stepY,
+    int labelWidth,
+    int base,
+    int firstExtraRow,
+    int extraRows
+)
 {
     public static final int CELL = 20;
     public static final int ROW_HEIGHT = 22;
     private static final int EDGE = 5;
     private static final int HOTBAR_GAP = 5;
 
-    public static HudLayout create(int width, int height, int count, boolean leftOffHand, boolean wheelMode)
+    public static SpellHudLayout create(int width, int height, int count, boolean leftOffHand, boolean wheelMode)
     {
         int right = width / 2 - 91 - (leftOffHand ? 29 : 0) - HOTBAR_GAP;
         int fitting = (right - EDGE - 2) / CELL;
@@ -21,8 +30,16 @@ public record HudLayout(int centerX, int bottomRowY, int rows, int stepY, int la
         int center = fitting < 1 ? EDGE + rowWidth(1) / 2 : (EDGE + right) / 2;
         int y = height - ROW_HEIGHT - (fitting < 1 ? 51 : 0);
         int labelWidth = 2 * Math.min(center - EDGE, (fitting < 1 ? width - EDGE : right) - center);
-        return new HudLayout(center, y, rows, wheelMode ? ROW_HEIGHT + 1 : ROW_HEIGHT + 12,
-            labelWidth, base, firstExtra, extra);
+        return new SpellHudLayout(
+            center,
+            y,
+            rows,
+            wheelMode ? ROW_HEIGHT + 1 : ROW_HEIGHT + 12,
+            labelWidth,
+            base,
+            firstExtra,
+            extra
+        );
     }
 
     public int slots(int row)
