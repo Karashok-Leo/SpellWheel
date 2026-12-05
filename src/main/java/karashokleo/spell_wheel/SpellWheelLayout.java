@@ -6,6 +6,7 @@ public final class SpellWheelLayout
     public static final double TOP = -Math.PI / 2.0;
     public static final float DEAD = 22;
     public static final int MAX_SECTORS = 12;
+    public static final int MAX_PAGE_SIZE = 20;
 
     public record Ring(int first, int count, float inner, float outer)
     {
@@ -19,9 +20,20 @@ public final class SpellWheelLayout
             return TOP + index * step();
         }
 
-        float midRadius()
+        float innerEdge()
         {
-            return (inner + outer) / 2f;
+            return inner + (first == 0 ? .76f : .5f);
+        }
+
+        float outerEdge(boolean outermost)
+        {
+            // The outer inlay sits 5.6 units inside the hit radius and has a 1.12-unit half-width.
+            return outer - (outermost ? 5.6f + 1.12f : .5f);
+        }
+
+        float slotOrbit(boolean outermost)
+        {
+            return (innerEdge() + outerEdge(outermost)) / 2f;
         }
     }
 
@@ -30,7 +42,7 @@ public final class SpellWheelLayout
         float outer = availableRadius(width, height);
         if (outer >= 105)
         {
-            return 20;
+            return MAX_PAGE_SIZE;
         }
         return outer >= 67 ? MAX_SECTORS : 8;
     }
@@ -67,6 +79,7 @@ public final class SpellWheelLayout
 
     private static float availableRadius(int width, int height)
     {
-        return Math.max(34, Math.min(width / 2f - 12, height / 2f - 31));
+        // The fixed pointer orbit, including its tail and shadow, extends 20 units past the rim.
+        return Math.max(34, Math.min(width / 2f - 21, height / 2f - 31));
     }
 }

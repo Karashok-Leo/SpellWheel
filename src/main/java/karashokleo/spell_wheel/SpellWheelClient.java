@@ -41,6 +41,8 @@ public final class SpellWheelClient implements ClientModInitializer
     @Override
     public void onInitializeClient()
     {
+        SpellWheelMaterial.register();
+        SpellWheelCooldown.register();
         wheel = register("open_wheel", GLFW.GLFW_KEY_TAB);
         toggle = register("toggle", GLFW.GLFW_KEY_SEMICOLON);
         ClientTickEvents.START_CLIENT_TICK.register(SpellWheelClient::startTick);
