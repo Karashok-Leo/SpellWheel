@@ -2,7 +2,7 @@ package karashokleo.spell_wheel;
 
 import java.util.Arrays;
 
-final class SpellWheelFaceMotion
+public final class SpellWheelFaceMotion
 {
     private static final double MAX_TILT = Math.toRadians(20);
     private static final double MAX_ROLL = Math.toRadians(5);
@@ -11,22 +11,22 @@ final class SpellWheelFaceMotion
     private final float[] tiltY = new float[SpellWheelLayout.MAX_PAGE_SIZE];
     private final float[] rollAngles = new float[SpellWheelLayout.MAX_PAGE_SIZE];
     // For scaled face coordinates q, the socket-relative screen point is (A B; C D) q / (1 + (U V) q).
-    final float[] transforms = new float[6 * SpellWheelLayout.MAX_PAGE_SIZE];
+    public final float[] transforms = new float[6 * SpellWheelLayout.MAX_PAGE_SIZE];
 
-    void reset()
+    public void reset()
     {
         Arrays.fill(tiltX, 0f);
         Arrays.fill(tiltY, 0f);
         Arrays.fill(rollAngles, 0f);
     }
 
-    float rolledWidth(int index)
+    public float rolledWidth(int index)
     {
         double angle = rollAngles[index];
         return (float) (Math.abs(Math.cos(angle)) + Math.abs(Math.sin(angle)));
     }
 
-    void update(int count, int chosen, int hover, float[] slotData, double mouseX, double mouseY, float phase, long elapsed)
+    public void update(int count, int chosen, int hover, float[] slotData, double mouseX, double mouseY, float phase, long elapsed)
     {
         float response = (float) -Math.expm1(-elapsed / 73.0);
         float swing = (float) (MAX_ROLL * Math.sin(SpellWheelLayout.TAU * phase));

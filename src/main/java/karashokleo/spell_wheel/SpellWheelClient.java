@@ -102,7 +102,7 @@ public final class SpellWheelClient implements ClientModInitializer
         return open;
     }
 
-    static void releaseWheel()
+    public static void releaseWheel()
     {
         wheelHeld = false;
     }
@@ -137,7 +137,7 @@ public final class SpellWheelClient implements ClientModInitializer
         }
     }
 
-    static void toggleMode(MinecraftClient client)
+    public static void toggleMode(MinecraftClient client)
     {
         if (!canPlay(client))
         {

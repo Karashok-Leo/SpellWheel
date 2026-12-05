@@ -10,17 +10,16 @@ import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
 import net.minecraft.util.Identifier;
 
-final class SpellWheelCooldown
+public final class SpellWheelCooldown
 {
     private static ShaderProgram program;
 
-    static void register()
+    public static void register()
     {
-        CoreShaderRegistrationCallback.EVENT.register(context -> context.register(
-            new Identifier("spell_wheel", "wheel_cooldown"), VertexFormats.POSITION_TEXTURE, loaded -> program = loaded));
+        CoreShaderRegistrationCallback.EVENT.register(context -> context.register(new Identifier("spell_wheel", "wheel_cooldown"), VertexFormats.POSITION_TEXTURE, loaded -> program = loaded));
     }
 
-    static void draw(DrawContext context, float fraction, int x, int y)
+    public static void draw(DrawContext context, float fraction, int x, int y)
     {
         if (fraction <= 0)
         {

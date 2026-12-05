@@ -10,19 +10,16 @@ import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
 import net.minecraft.util.Identifier;
 
-final class SpellWheelMaterial
+public final class SpellWheelMaterial
 {
     private static ShaderProgram program;
 
-    static void register()
+    public static void register()
     {
-        CoreShaderRegistrationCallback.EVENT.register(context -> context.register(
-            new Identifier("spell_wheel", "wheel_material"), VertexFormats.POSITION_TEXTURE, loaded -> program = loaded));
+        CoreShaderRegistrationCallback.EVENT.register(context -> context.register(new Identifier("spell_wheel", "wheel_material"), VertexFormats.POSITION_TEXTURE, loaded -> program = loaded));
     }
 
-    static void draw(DrawContext context, int width, int height, SpellWheelLayout.Ring[] rings, int hover,
-                     double dialAngle, float gazeX, float gazeY, int accent, int page, int pageCount,
-                     float[] slotData, int chosen, float[] slotLift, float motionPhase, float equippedScale, float[] faceTransforms)
+    public static void draw(DrawContext context, int width, int height, SpellWheelLayout.Ring[] rings, int hover, double dialAngle, float gazeX, float gazeY, int accent, int page, int pageCount, float[] slotData, int chosen, float[] slotLift, float motionPhase, float equippedScale, float[] faceTransforms)
     {
         context.draw();
         program.getUniformOrDefault("Viewport").set((float) width, (float) height);
@@ -37,8 +34,7 @@ final class SpellWheelMaterial
         program.getUniformOrDefault("WheelRadii").set(rings[0].inner(), rings.length > 1 ? rings[1].inner() : -1f, rim);
         program.getUniformOrDefault("RingCounts").set((float) rings[0].count(), rings.length > 1 ? rings[1].count() : 0f);
         program.getUniformOrDefault("Dial").set((float) Math.cos(dialAngle), (float) Math.sin(dialAngle), gazeX, gazeY);
-        program.getUniformOrDefault("AccentColor").set(
-            ((accent >> 16) & 255) / 255f, ((accent >> 8) & 255) / 255f, (accent & 255) / 255f);
+        program.getUniformOrDefault("AccentColor").set(((accent >> 16) & 255) / 255f, ((accent >> 8) & 255) / 255f, (accent & 255) / 255f);
         var sector = program.getUniformOrDefault("HoverSector");
         sector.set(0f, 0f, 0f, 0f);
         for (var ring : rings)

@@ -4,9 +4,9 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.gui.DrawContext;
 import org.joml.Matrix4f;
 
-final class SpellWheelFace
+public final class SpellWheelFace
 {
-    static void draw(DrawContext context, float x, float y, float scale, float[] h, int slotIndex, Runnable drawLocal)
+    public static void draw(DrawContext context, float x, float y, float scale, float[] h, int slotIndex, Runnable drawLocal)
     {
         int offset = slotIndex * 6;
         boolean tilted = h[offset] != 1f || h[offset + 1] != 0f || h[offset + 2] != 0f

@@ -128,8 +128,7 @@ public final class SpellWheelScreen extends Screen
         int count = lastRing.first() + lastRing.count();
         faceMotion.update(count, chosen, hover, slotData, dx, dy, motionPhase, elapsed);
         float faceScale = equippedScale(rings, chosen, slotData, slotLift, motionPhase, faceMotion);
-        SpellWheelMaterial.draw(context, width, height, rings, hover, dialAngle, gazeX, gazeY, accent,
-            Math.min(page, pageCount - 1), pageCount, slotData, chosen, slotLift, motionPhase, faceScale, faceMotion.transforms);
+        SpellWheelMaterial.draw(context, width, height, rings, hover, dialAngle, gazeX, gazeY, accent, Math.min(page, pageCount - 1), pageCount, slotData, chosen, slotLift, motionPhase, faceScale, faceMotion.transforms);
 
         for (int index = 0; index < count; index++)
         {
@@ -230,8 +229,7 @@ public final class SpellWheelScreen extends Screen
         return chosen;
     }
 
-    static float equippedScale(SpellWheelLayout.Ring[] rings, int chosen, float[] slotData, float[] slotLift,
-                               float phase, SpellWheelFaceMotion faceMotion)
+    private static float equippedScale(SpellWheelLayout.Ring[] rings, int chosen, float[] slotData, float[] slotLift, float phase, SpellWheelFaceMotion faceMotion)
     {
         if (chosen < 0)
         {
@@ -264,8 +262,7 @@ public final class SpellWheelScreen extends Screen
     private void drawSlot(DrawContext context, int first, int index, int cx, int cy, float scale, float delta)
     {
         float x = cx + slotData[4 * index], y = cy + slotData[4 * index + 1];
-        SpellWheelFace.draw(context, x, y, scale, faceMotion.transforms, index,
-            () -> drawSlotContents(context, spells.get(first + index), delta));
+        SpellWheelFace.draw(context, x, y, scale, faceMotion.transforms, index, () -> drawSlotContents(context, spells.get(first + index), delta));
     }
 
     private void drawSlotContents(DrawContext context, SpellHotbar.Slot slot, float delta)

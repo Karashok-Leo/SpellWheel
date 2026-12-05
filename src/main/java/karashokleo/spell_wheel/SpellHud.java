@@ -62,8 +62,7 @@ public final class SpellHud
             return;
         }
 
-        var layout = SpellHudLayout.create(width, height, visible.size(), player != null
-            && player.getMainArm() == Arm.RIGHT && !player.getOffHandStack().isEmpty(), wheelMode);
+        var layout = SpellHudLayout.create(width, height, visible.size(), player != null && player.getMainArm() == Arm.RIGHT && !player.getOffHandStack().isEmpty(), wheelMode);
         var hotbar = SpellEngineClient.hudConfig.value.hotbar;
         int dx, dy;
         if (hotbar.origin == DEFAULT_HOTBAR.origin)
@@ -89,8 +88,7 @@ public final class SpellHud
             hitTop = top - 11;
             hitBottom++; // The selected slot's frame extends one pixel below its row.
         }
-        SpellHotBarWidget.lastRendered = new Rect(new Vec2f(center - halfWidth, hitTop),
-            new Vec2f(center + halfWidth, hitBottom));
+        SpellHotBarWidget.lastRendered = new Rect(new Vec2f(center - halfWidth, hitTop), new Vec2f(center + halfWidth, hitBottom));
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         context.setShaderColor(1, 1, 1, 1);
@@ -127,8 +125,7 @@ public final class SpellHud
 
         if (label != null)
         {
-            centerLabel(context, client.textRenderer, label, center,
-                top - 11, layout.labelWidth(), SpellWheelClient.schoolColor(selected));
+            centerLabel(context, client.textRenderer, label, center, top - 11, layout.labelWidth(), SpellWheelClient.schoolColor(selected));
         }
         context.setShaderColor(1, 1, 1, 1);
         RenderSystem.disableBlend();

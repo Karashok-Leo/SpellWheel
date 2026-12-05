@@ -10,28 +10,28 @@ public final class SpellWheelLayout
 
     public record Ring(int first, int count, float inner, float outer)
     {
-        double step()
+        public double step()
         {
             return TAU / count;
         }
 
-        double angle(int index)
+        public double angle(int index)
         {
             return TOP + index * step();
         }
 
-        float innerEdge()
+        public float innerEdge()
         {
             return inner + (first == 0 ? .76f : .5f);
         }
 
-        float outerEdge(boolean outermost)
+        public float outerEdge(boolean outermost)
         {
             // The outer inlay sits 5.6 units inside the hit radius and has a 1.12-unit half-width.
             return outer - (outermost ? 5.6f + 1.12f : .5f);
         }
 
-        float slotOrbit(boolean outermost)
+        public float slotOrbit(boolean outermost)
         {
             return (innerEdge() + outerEdge(outermost)) / 2f;
         }
