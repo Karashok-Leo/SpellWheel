@@ -29,6 +29,7 @@ public final class SpellWheelScreen extends Screen
     private final float[] liftProgress = new float[SpellWheelLayout.MAX_PAGE_SIZE];
     private final float[] slotLift = new float[SpellWheelLayout.MAX_PAGE_SIZE];
     private final SpellWheelFaceMotion faceMotion = new SpellWheelFaceMotion();
+    private final SpellWheelPagination pagination = new SpellWheelPagination();
     private long lastMotionTime = -1;
     private double parallaxMouseX, parallaxMouseY;
     private int page;
@@ -59,21 +60,21 @@ public final class SpellWheelScreen extends Screen
         {
             return;
         }
-        if (centered)
+        if (!centered)
         {
-            return;
-        }
-        centered = true;
-        for (int i = 0; i < spells.size(); i++)
-        {
-            if (spells.get(i).spell().id().equals(selection))
+            centered = true;
+            for (int i = 0; i < spells.size(); i++)
             {
-                page = i / capacity();
-                break;
+                if (spells.get(i).spell().id().equals(selection))
+                {
+                    page = i / capacity();
+                    break;
+                }
             }
+            var window = client.getWindow();
+            GLFW.glfwSetCursorPos(window.getHandle(), window.getWidth() / 2.0, window.getHeight() / 2.0);
         }
-        var window = client.getWindow();
-        GLFW.glfwSetCursorPos(window.getHandle(), window.getWidth() / 2.0, window.getHeight() / 2.0);
+        pagination.reset(currentPage(), pages());
     }
 
     private int capacity()
@@ -133,7 +134,8 @@ public final class SpellWheelScreen extends Screen
         int count = lastRing.first() + lastRing.count();
         faceMotion.update(count, chosen, hover, slotData, dx, dy, motionPhase, elapsed);
         float faceScale = equippedScale(rings, chosen, slotData, slotLift, motionPhase, faceMotion);
-        SpellWheelMaterial.draw(context, width, height, rings, hover, dialAngle, gazeX, gazeY, accent, currentPage(), pageCount, slotData, chosen, slotLift, motionPhase, faceScale, faceMotion.transforms);
+        pagination.update(now);
+        SpellWheelMaterial.draw(context, width, height, rings, hover, dialAngle, gazeX, gazeY, accent, currentPage(), pageCount, pagination, slotData, chosen, slotLift, motionPhase, faceScale, faceMotion.transforms);
 
         for (int index = 0; index < count; index++)
         {
@@ -360,6 +362,7 @@ public final class SpellWheelScreen extends Screen
         if (amount != 0 && pages() > 1)
         {
             page = Math.floorMod(currentPage() + (amount < 0 ? 1 : -1), pages());
+            pagination.turnTo(page, pages(), Util.getMeasuringTimeMs());
             resetSlotMotion();
         }
         return true;

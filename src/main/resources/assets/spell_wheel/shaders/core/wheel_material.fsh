@@ -10,6 +10,8 @@ uniform vec4 Dial;           // unit direction, pupil offset
 uniform vec3 AccentColor;    // equipped spell school
 uniform vec2 Viewport;
 uniform vec2 PageInfo;       // current page (zero based), page count
+uniform float PageWindow;    // animated index of the first visible page
+uniform float PageLift[7];   // inset-to-raised progress for each visible socket
 uniform float SlotData[80];  // center x/y, diamond radius, packed school RGB, up to 20 slots
 uniform vec2 SlotSelection;  // hovered slot, equipped slot on this page
 uniform float SlotLift[20];  // eased hover response, also used to place the icon
@@ -298,6 +300,113 @@ void sockets(inout vec4 layer, vec2 pixel, vec3 metal) {
     }
 }
 
+const vec3 PAGE_IVORY = vec3(244, 234, 202);
+const float PAGE_RIM_LIGHT[8] = float[8](0.52, 0.75, 0.60, 0.43, 0.21, 0.40, 0.69, 0.80);
+const float PAGE_GEM_LIGHT[8] = float[8](0.68, 0.85, 0.43, 0.15, 0.54, 0.32, 0.40, 0.65);
+const vec3 PAGE_WELL[8] = vec3[8](
+    vec3(34,33,34), vec3(35,34,34), vec3(40,38,38), vec3(48,44,43),
+    vec3(64,59,54), vec3(60,53,48), vec3(48,44,42), vec3(40,38,37)
+);
+
+// Radius in the eight-sided marquise. Each quadrant has a different shoulder.
+float pageHull(vec2 p, out int side) {
+    bool left = p.x < 0.0, top = p.y < 0.0;
+    vec2 shoulder = top ? vec2(left ? 0.49 : 0.50, 0.72)
+                        : (left ? vec2(0.49, 0.72) : vec2(0.48, 0.74));
+    vec2 q = abs(p);
+    float end = q.x + q.y * (1.0 - shoulder.x) / shoulder.y;
+    float flank = q.y + q.x * (1.0 - shoulder.y) / shoulder.x;
+    if (top) side = left ? (end > flank ? 0 : 1) : (end > flank ? 3 : 2);
+    else side = left ? (end > flank ? 7 : 6) : (end > flank ? 4 : 5);
+    return max(end, flank);
+}
+
+float pageSide(vec2 a, vec2 b, vec2 p) {
+    return (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x);
+}
+
+// The tilted ridge ends inside the stone. Two quadrilateral facets span its length.
+int pageGemFacet(vec2 p) {
+    const vec2 l = vec2(-0.39, 0.055), r = vec2(0.30, -0.14);
+    vec2 a = p.x < l.x ? vec2(-0.74, 0.0) : (p.x < r.x ? l : r);
+    vec2 b = p.x < l.x ? l : (p.x < r.x ? r : vec2(0.74, 0.0));
+    if (pageSide(a, b, p) < 0.0) {
+        if (pageSide(l, vec2(-0.49*0.74, -0.72*0.72), p) < 0.0) return 0;
+        if (pageSide(r, vec2(0.0, -0.72), p) < 0.0) return 1;
+        if (pageSide(r, vec2(0.50*0.74, -0.72*0.72), p) < 0.0) return 2;
+        return 3;
+    }
+    if (pageSide(l, vec2(-0.49*0.74, 0.72*0.72), p) > 0.0) return 7;
+    if (pageSide(l, vec2(0.0, 0.72), p) > 0.0) return 6;
+    if (pageSide(r, vec2(0.48*0.74, 0.74*0.72), p) > 0.0) return 5;
+    return 4;
+}
+
+vec4 pageStoneSample(vec2 q, float shadowDrop, float lift, vec3 warm) {
+    int side, unused;
+    float hull = pageHull(q, side);
+    if (hull > 1.0) {
+        float shadow = pageHull(q - vec2(0.0, shadowDrop), unused);
+        return shadow <= 1.09 ? vec4(24, 27, 29, 1) : vec4(0.0);
+    }
+    if (pageHull(q / vec2(0.74, 0.72), unused) <= 1.0) {
+        int facet = pageGemFacet(q);
+        vec3 gem = facet < 4 ? mix(warm, PAGE_IVORY, PAGE_GEM_LIGHT[facet])
+                             : mix(vec3(22, 21, 25), warm, PAGE_GEM_LIGHT[facet]);
+        return vec4(mix(PAGE_WELL[facet], gem, lift), 1.0);
+    }
+    if (hull <= 0.73) return vec4(37, 38, 40, 1);
+    vec3 rim = mix(vec3(76, 68, 59), PAGE_IVORY, PAGE_RIM_LIGHT[side] * (0.62 + 0.38 * lift));
+    return vec4(rim, 1.0);
+}
+
+void pageStone(inout vec4 layer, float radius, float position, float size, float alpha, float lift, vec2 pixel) {
+    if (alpha <= 0.0) return;
+    float angle = position * 10.4 / radius;
+    vec2 axis = vec2(cos(angle), -sin(angle));
+    vec2 p = localPoint(wheelPos, axis) - vec2(0.0, radius);
+    vec2 halfSize = mix(vec2(3.15, 1.67), vec2(4.40, 3.02), lift);
+    vec2 extent = size * halfSize;
+    if (any(greaterThan(abs(p), 1.09 * extent + vec2(0.0, 0.22 * size) + max(pixel.x, pixel.y)))) return;
+
+    vec2 q = p / extent;
+    vec2 dx = localPoint(vec2(pixel.x, 0.0), axis) / extent;
+    vec2 dy = localPoint(vec2(0.0, pixel.y), axis) / extent;
+    vec3 warm = mix(255.0 * AccentColor, PAGE_IVORY, 0.17);
+    // Stratify both axes so even a nearly horizontal facet crosses the pixel gradually.
+    const int yRank[16] = int[16](0,10,14,6, 12,4,2,8, 7,13,11,3, 9,1,5,15);
+    vec4 sum = vec4(0.0);
+    for (int i = 0; i < 16; i++) {
+        vec2 sampleOffset = (vec2(i, yRank[i]) + 0.5) / 16.0 - 0.5;
+        sum += pageStoneSample(q + dx * sampleOffset.x + dy * sampleOffset.y, 0.22 / halfSize.y, lift, warm);
+    }
+    if (sum.a > 0.0) over(layer, sum.rgb / (255.0 * sum.a), alpha * sum.a / 16.0);
+}
+
+void pagination(inout vec4 layer, float rim, vec2 pixel) {
+    float radius = max(1.0, min(rim + SlotMetrics.z + 5.0, ceil(Viewport.y * 0.5) - 4.5));
+    // Only the small band beneath the wheel needs an angular lookup.
+    if (abs(wheelPos.x) > 42.0 || wheelPos.y > radius + 5.0 || wheelPos.y < radius - 5.0 - 670.0 / radius) return;
+    int visible = min(int(PageInfo.y), 7);
+    float lastWindow = PageInfo.y - float(visible);
+    float window = clamp(PageWindow, 0.0, lastWindow);
+    float first = floor(window + 0.5);
+    float midpoint = 0.5 * float(visible - 1) + window - first;
+    float index = atan(wheelPos.x, wheelPos.y) * radius / 10.4 + midpoint;
+    // At most two sockets can touch one pixel, including its AA footprint.
+    int begin = max(0, int(ceil(index - 0.56)));
+    int end = min(visible - 1, int(floor(index + 0.56)));
+    for (int j = begin; j <= end; j++) {
+        float position = float(j) - midpoint;
+        float edge = abs(position);
+        float extraPages = position < 0.0 ? window : lastWindow - window;
+        float hint = smoothstep(0.0, 1.0, extraPages) * smoothstep(2.0, 3.0, edge);
+        float alpha = visible == 7 ? 1.0 - smoothstep(3.0, 3.5, edge) : 1.0;
+        float size = mix(1.0, 0.64, hint) * mix(0.78, 1.0, alpha);
+        pageStone(layer, radius, position, size, alpha, PageLift[j], pixel);
+    }
+}
+
 void main() {
     vec2 pixel = max(fwidth(wheelPos), vec2(0.001));
     float r = length(wheelPos);
@@ -375,14 +484,6 @@ void main() {
         if (r < min(hub, NEEDLE_FRONT + 3.0)) compass(layer, pixel, metal);
     }
     if (r > rim + 8.0 && r < rim + SlotMetrics.z) pointer(layer, pixel, metal);
-    if (PageInfo.y > 1.0) {
-        float page = floor((wheelPos.x + 4.0 * (PageInfo.y - 1.0)) / 8.0 + 0.5);
-        if (page >= 0.0 && page < PageInfo.y) {
-            float pageY = min(ceil(Viewport.y * 0.5) - 7.0, floor(rim) + SlotMetrics.z);
-            vec2 p = wheelPos - vec2(8.0 * page - 4.0 * (PageInfo.y - 1.0), pageY + 1.5);
-            over(layer, page == PageInfo.x ? mix(metal, vec3(1), 0.60) : vec3(0.34, 0.37, 0.42),
-                 boxMask(p, vec2(2.0, 1.5), pixel));
-        }
-    }
+    if (PageInfo.y > 1.0) pagination(layer, rim, pixel);
     fragColor = vec4(layer.rgb / layer.a, layer.a);
 }

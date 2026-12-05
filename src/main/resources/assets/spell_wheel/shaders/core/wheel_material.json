@@ -19,6 +19,8 @@
     { "name": "Dial", "type": "float", "count": 4, "values": [0, -1, 0, 0] },
     { "name": "Viewport", "type": "float", "count": 2, "values": [320, 240] },
     { "name": "PageInfo", "type": "float", "count": 2, "values": [0, 1] },
+    { "name": "PageWindow", "type": "float", "count": 1, "values": [0] },
+    { "name": "PageLift", "type": "float", "count": 7, "values": [0] },
     { "name": "SlotData", "type": "float", "count": 80, "values": [0] },
     { "name": "SlotLift", "type": "float", "count": 20, "values": [0] },
     { "name": "MotionPhase", "type": "float", "count": 1, "values": [0] },

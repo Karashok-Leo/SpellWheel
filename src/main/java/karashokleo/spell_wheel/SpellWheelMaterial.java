@@ -21,9 +21,18 @@ public final class SpellWheelMaterial
 
     public static void draw(DrawContext context, int width, int height, SpellWheelLayout.Ring[] rings, int hover, double dialAngle, float gazeX, float gazeY, int accent, int page, int pageCount, float[] slotData, int chosen, float[] slotLift, float motionPhase, float equippedScale, float[] faceTransforms)
     {
+        var pagination = new SpellWheelPagination();
+        pagination.reset(page, pageCount);
+        draw(context, width, height, rings, hover, dialAngle, gazeX, gazeY, accent, page, pageCount, pagination, slotData, chosen, slotLift, motionPhase, equippedScale, faceTransforms);
+    }
+
+    public static void draw(DrawContext context, int width, int height, SpellWheelLayout.Ring[] rings, int hover, double dialAngle, float gazeX, float gazeY, int accent, int page, int pageCount, SpellWheelPagination pagination, float[] slotData, int chosen, float[] slotLift, float motionPhase, float equippedScale, float[] faceTransforms)
+    {
         context.draw();
         program.getUniformOrDefault("Viewport").set((float) width, (float) height);
         program.getUniformOrDefault("PageInfo").set((float) page, (float) pageCount);
+        program.getUniformOrDefault("PageWindow").set(pagination.windowStart);
+        program.getUniformOrDefault("PageLift").set(pagination.lifts);
         program.getUniformOrDefault("SlotData").set(slotData);
         program.getUniformOrDefault("SlotLift").set(slotLift);
         program.getUniformOrDefault("MotionPhase").set(motionPhase);
