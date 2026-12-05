@@ -19,14 +19,7 @@ public final class SpellWheelMaterial
         CoreShaderRegistrationCallback.EVENT.register(context -> context.register(new Identifier("spell_wheel", "wheel_material"), VertexFormats.POSITION_TEXTURE, loaded -> program = loaded));
     }
 
-    public static void draw(DrawContext context, int width, int height, SpellWheelLayout.Ring[] rings, int hover, double dialAngle, float gazeX, float gazeY, int accent, int page, int pageCount, float[] slotData, int chosen, float[] slotLift, float motionPhase, float equippedScale, float[] faceTransforms)
-    {
-        var pagination = new SpellWheelPagination();
-        pagination.reset(page, pageCount);
-        draw(context, width, height, rings, hover, dialAngle, gazeX, gazeY, accent, page, pageCount, pagination, slotData, chosen, slotLift, motionPhase, equippedScale, faceTransforms);
-    }
-
-    public static void draw(DrawContext context, int width, int height, SpellWheelLayout.Ring[] rings, int hover, double dialAngle, float gazeX, float gazeY, int accent, int page, int pageCount, SpellWheelPagination pagination, float[] slotData, int chosen, float[] slotLift, float motionPhase, float equippedScale, float[] faceTransforms)
+    public static void draw(DrawContext context, int width, int height, SpellWheelLayout.Ring ring, int hover, double dialAngle, float gazeX, float gazeY, int accent, int page, int pageCount, SpellWheelPagination pagination, float[] slotData, int chosen, float[] slotLift, float motionPhase, float equippedScale, float[] faceTransforms)
     {
         context.draw();
         program.getUniformOrDefault("Viewport").set((float) width, (float) height);
@@ -39,14 +32,13 @@ public final class SpellWheelMaterial
         program.getUniformOrDefault("EquippedScale").set(equippedScale);
         program.getUniformOrDefault("FaceTransform").set(faceTransforms);
         program.getUniformOrDefault("SlotSelection").set((float) hover, (float) chosen);
-        float rim = rings[rings.length - 1].outer();
-        program.getUniformOrDefault("WheelRadii").set(rings[0].inner(), rings.length > 1 ? rings[1].inner() : -1f, rim);
-        program.getUniformOrDefault("RingCounts").set((float) rings[0].count(), rings.length > 1 ? rings[1].count() : 0f);
+        float rim = ring.outer();
+        program.getUniformOrDefault("WheelRadii").set(ring.inner(), rim);
+        program.getUniformOrDefault("SlotCount").set((float) ring.count());
         program.getUniformOrDefault("Dial").set((float) Math.cos(dialAngle), (float) Math.sin(dialAngle), gazeX, gazeY);
         program.getUniformOrDefault("AccentColor").set(((accent >> 16) & 255) / 255f, ((accent >> 8) & 255) / 255f, (accent & 255) / 255f);
         program.getUniformOrDefault("RailMetrics").set(
             SpellWheelLayout.HUB_RAIL_HALF,
-            SpellWheelLayout.SEAM_RAIL_HALF,
             SpellWheelLayout.INLAY_INSET,
             SpellWheelLayout.INLAY_HALF
         );
@@ -57,15 +49,12 @@ public final class SpellWheelMaterial
             SpellWheelLayout.ICON_HALF
         );
         var sector = program.getUniformOrDefault("HoverSector");
-        sector.set(0f, 0f, 0f, 0f);
-        for (var ring : rings)
+        if (hover >= 0 && hover < ring.count())
         {
-            int index = hover - ring.first();
-            if (index >= 0 && index < ring.count())
-            {
-                sector.set(ring.inner(), ring.outer(), (float) ring.angle(index), (float) (ring.step() * .5));
-                break;
-            }
+            sector.set(ring.inner(), ring.outer(), (float) ring.angle(hover), (float) (ring.step() * .5));
+        } else
+        {
+            sector.set(0f, 0f, 0f, 0f);
         }
 
         RenderSystem.enableBlend();

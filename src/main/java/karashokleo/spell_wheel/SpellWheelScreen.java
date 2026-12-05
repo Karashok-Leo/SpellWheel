@@ -79,7 +79,7 @@ public final class SpellWheelScreen extends Screen
 
     private int capacity()
     {
-        return SpellWheelLayout.capacity(width, height);
+        return SpellWheelLayout.MAX_PAGE_SIZE;
     }
 
     private int pages()
@@ -97,9 +97,9 @@ public final class SpellWheelScreen extends Screen
         return currentPage() * capacity();
     }
 
-    private SpellWheelLayout.Ring[] rings()
+    private SpellWheelLayout.Ring ring()
     {
-        return SpellWheelLayout.rings(Math.min(capacity(), spells.size() - first()), width, height);
+        return SpellWheelLayout.ring(Math.min(capacity(), spells.size() - first()), width, height);
     }
 
     @Override
@@ -112,30 +112,29 @@ public final class SpellWheelScreen extends Screen
         int cx = width / 2;
         int cy = height / 2;
         int first = first();
-        var rings = rings();
+        var ring = ring();
         var window = client.getWindow();
         double dx = client.mouse.getX() * width / window.getWidth() - cx;
         double dy = client.mouse.getY() * height / window.getHeight() - cy;
         double distance = Math.hypot(dx, dy);
-        int hover = SpellWheelLayout.hit(rings, dx, dy);
+        int hover = SpellWheelLayout.hit(ring, dx, dy);
         if (distance >= 3)
         {
             dialAngle = Math.atan2(dy, dx);
         }
-        float rim = rings[rings.length - 1].outer();
+        float rim = ring.outer();
 
         updateGaze((float) (dx * 4 / width), (float) (dy * 4 / height));
         long now = Util.getMeasuringTimeMs();
         long elapsed = updateSlotMotion(now, hover, dx, dy);
         float motionPhase = Math.floorMod(now, 3400L) / 3400f;
         int pageCount = pages();
-        int chosen = updateSlotData(rings, first);
-        var lastRing = rings[rings.length - 1];
-        int count = lastRing.first() + lastRing.count();
+        int chosen = updateSlotData(ring, first);
+        int count = ring.count();
         faceMotion.update(count, chosen, hover, slotData, dx, dy, motionPhase, elapsed);
-        float faceScale = equippedScale(rings, chosen, slotData, slotLift, motionPhase, faceMotion);
+        float faceScale = equippedScale(ring, chosen, slotData, slotLift, motionPhase, faceMotion);
         pagination.update(now);
-        SpellWheelMaterial.draw(context, width, height, rings, hover, dialAngle, gazeX, gazeY, accent, currentPage(), pageCount, pagination, slotData, chosen, slotLift, motionPhase, faceScale, faceMotion.transforms);
+        SpellWheelMaterial.draw(context, width, height, ring, hover, dialAngle, gazeX, gazeY, accent, currentPage(), pageCount, pagination, slotData, chosen, slotLift, motionPhase, faceScale, faceMotion.transforms);
 
         for (int index = 0; index < count; index++)
         {
@@ -202,53 +201,47 @@ public final class SpellWheelScreen extends Screen
         return elapsed;
     }
 
-    private int updateSlotData(SpellWheelLayout.Ring[] rings, int first)
+    private int updateSlotData(SpellWheelLayout.Ring ring, int first)
     {
         int chosen = -1;
-        for (var ring : rings)
+        float orbit = ring.slotOrbit();
+        float halfSpacing = ring.count() == 1 ? 16 : orbit * (float) Math.sin(ring.step() / 2) - 1;
+        for (int i = 0; i < ring.count(); i++)
         {
-            float orbit = ring.slotOrbit(ring == rings[rings.length - 1]);
-            float halfSpacing = ring.count() == 1 ? 16 : orbit * (float) Math.sin(ring.step() / 2) - 1;
-            for (int i = 0; i < ring.count(); i++)
+            var slot = spells.get(first + i);
+            int offset = 4 * i;
+            double angle = ring.angle(i);
+            double restX = Math.cos(angle) * orbit;
+            double restY = Math.sin(angle) * orbit;
+            boolean selected = slot.spell().id().equals(selection);
+            double dx = parallaxMouseX - restX, dy = parallaxMouseY - restY;
+            double pull = .65 * slotLift[i] / Math.max(16, Math.hypot(dx, dy));
+            float height = 1.4f * slotLift[i];
+            slotData[offset] = (float) (restX + dx * pull);
+            slotData[offset + 1] = (float) (restY + dy * pull - height);
+            slotData[offset + 2] = Math.min(15.2f, halfSpacing);
+            slotData[offset + 3] = SpellWheelClient.schoolColor(slot);
+            if (selected)
             {
-                int index = ring.first() + i;
-                var slot = spells.get(first + index);
-                int offset = 4 * index;
-                double angle = ring.angle(i);
-                double restX = Math.cos(angle) * orbit;
-                double restY = Math.sin(angle) * orbit;
-                boolean selected = slot.spell().id().equals(selection);
-                double dx = parallaxMouseX - restX, dy = parallaxMouseY - restY;
-                double pull = .65 * slotLift[index] / Math.max(16, Math.hypot(dx, dy));
-                float height = 1.4f * slotLift[index];
-                slotData[offset] = (float) (restX + dx * pull);
-                slotData[offset + 1] = (float) (restY + dy * pull - height);
-                slotData[offset + 2] = Math.min(15.2f, halfSpacing);
-                slotData[offset + 3] = SpellWheelClient.schoolColor(slot);
-                if (selected)
-                {
-                    chosen = index;
-                }
+                chosen = i;
             }
         }
         return chosen;
     }
 
-    private static float equippedScale(SpellWheelLayout.Ring[] rings, int chosen, float[] slotData, float[] slotLift, float phase, SpellWheelFaceMotion faceMotion)
+    private static float equippedScale(SpellWheelLayout.Ring ring, int chosen, float[] slotData, float[] slotLift, float phase, SpellWheelFaceMotion faceMotion)
     {
         if (chosen < 0)
         {
             return 1f;
         }
-        var lastRing = rings[rings.length - 1];
-        var ring = chosen >= lastRing.first() ? lastRing : rings[0];
         float x = slotData[4 * chosen], y = slotData[4 * chosen + 1];
         float margin = .55f;
         float radius = (float) Math.hypot(x, y);
-        float railGap = Math.min(radius - ring.innerEdge(), ring.outerEdge(ring == lastRing) - radius);
+        float railGap = Math.min(radius - ring.innerEdge(), ring.outerEdge() - radius);
         float maxHalf = (railGap - margin) / (float) Math.sqrt(2);
         float projectedWidth = faceMotion.rolledWidth(chosen);
-        int count = lastRing.first() + lastRing.count();
+        int count = ring.count();
         for (int i = 0; i < count; i++)
         {
             if (i != chosen)
@@ -375,7 +368,7 @@ public final class SpellWheelScreen extends Screen
         {
             return;
         }
-        int index = SpellWheelLayout.hit(rings(), x - width / 2, y - height / 2);
+        int index = SpellWheelLayout.hit(ring(), x - width / 2, y - height / 2);
         if (index >= 0 && client.isWindowFocused())
         {
             SpellWheelClient.select(client, spells.get(first() + index).spell().id());

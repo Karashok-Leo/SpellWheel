@@ -3,22 +3,22 @@
 in vec2 wheelPos;
 out vec4 fragColor;
 
-uniform vec3 WheelRadii;     // hub, seam (-1 on a single ring), rim
+uniform vec2 WheelRadii;     // hub, rim
 uniform vec4 HoverSector;    // inner radius, outer radius, center angle, half angle
-uniform vec2 RingCounts;
+uniform float SlotCount;
 uniform vec4 Dial;           // unit direction, pupil offset
 uniform vec3 AccentColor;    // equipped spell school
 uniform vec2 Viewport;
 uniform vec2 PageInfo;       // current page (zero based), page count
 uniform float PageWindow;    // animated index of the first visible page
 uniform float PageLift[7];   // inset-to-raised progress for each visible socket
-uniform float SlotData[80];  // center x/y, diamond radius, packed school RGB, up to 20 slots
+uniform float SlotData[32];  // center x/y, diamond radius, packed school RGB, up to 8 slots
 uniform vec2 SlotSelection;  // hovered slot, equipped slot on this page
-uniform float SlotLift[20];  // eased hover response, also used to place the icon
+uniform float SlotLift[8];   // eased hover response, also used to place the icon
 uniform float EquippedScale; // front face and sprite scale about their shared socket center
-uniform float FaceTransform[120]; // row-major 2x2 basis and perspective vector for each square
+uniform float FaceTransform[48]; // row-major 2x2 basis and perspective vector for each square
 uniform float MotionPhase;   // one slow cycle in [0, 1)
-uniform vec4 RailMetrics;    // hub rail half, seam rail half, inlay inset, inlay half
+uniform vec3 RailMetrics;    // hub rail half, inlay inset, inlay half
 uniform vec4 SlotMetrics;    // face half, hover lift scale, pointer margin, icon half
 
 const float PI = 3.14159265;
@@ -78,7 +78,7 @@ void metalRail(inout vec4 layer, float offset, float width, vec2 radial, float p
 }
 
 void ruler(inout vec4 layer, float r, float rim, float angle, float pixel, vec3 metal) {
-    float stepAngle = TAU / (rim > 80.0 ? 96.0 : 64.0);
+    float stepAngle = TAU / 64.0;
     float tick = floor(angle / stepAngle + 0.5);
     bool major = mod(tick, 4.0) == 0.0;
     float end = rim + 1.20;
@@ -120,12 +120,10 @@ void bezelMark(inout vec4 layer, float angle, float rim, vec2 pixel, vec3 metal)
 }
 
 void dividers(inout vec4 layer, float r, float angle, float pixel, vec3 metal) {
-    bool outerRing = WheelRadii.y > 0.0 && r >= WheelRadii.y;
-    float count = outerRing ? RingCounts.y : RingCounts.x;
-    if (count <= 1.0) return;
-    float inner = outerRing ? WheelRadii.y : WheelRadii.x;
-    float outer = (outerRing || WheelRadii.y < 0.0) ? WheelRadii.z : WheelRadii.y;
-    float stepAngle = TAU / count;
+    if (SlotCount <= 1.0) return;
+    float inner = WheelRadii.x;
+    float outer = WheelRadii.y;
+    float stepAngle = TAU / SlotCount;
     float side = r * sin(mod(angle, stepAngle) - stepAngle * 0.5);
     float mask = band(side, 0.29, pixel) * band(r - (inner + outer) * 0.5, (outer - inner) * 0.5, pixel);
     over(layer, metal, mask * 0.68);
@@ -133,7 +131,7 @@ void dividers(inout vec4 layer, float r, float angle, float pixel, vec3 metal) {
 
 void pointer(inout vec4 layer, vec2 pixel, vec3 metal) {
     if (HoverSector.w <= 0.0) return;
-    float tip = WheelRadii.z + 11.2;
+    float tip = WheelRadii.y + 11.2;
     vec2 size = vec2(6.7, 3.9);
     vec2 p = localPoint(wheelPos, Dial.xy) - vec2(tip, 0.0);
     if (abs(p.y) > size.y + 2.8 || abs(p.x - size.x * 0.5) > size.x * 0.5 + 2.8) return;
@@ -219,7 +217,7 @@ vec2 facePoint(vec2 screen, mat2 inverseBasis, vec2 perspective) {
 }
 
 void sockets(inout vec4 layer, vec2 pixel, vec3 metal) {
-    int count = int(RingCounts.x + RingCounts.y);
+    int count = int(SlotCount);
     int equipped = int(SlotSelection.y);
     const vec2 axis = vec2(1.0, 0.0);
     for (int order = 0; order < count; order++) {
@@ -411,7 +409,7 @@ void main() {
     vec2 pixel = max(fwidth(wheelPos), vec2(0.001));
     float r = length(wheelPos);
     float aa = max(fwidth(r), max(pixel.x, pixel.y));
-    float hub = WheelRadii.x, seam = WheelRadii.y, rim = WheelRadii.z;
+    float hub = WheelRadii.x, rim = WheelRadii.y;
     vec2 radial = wheelPos / max(r, 0.001);
     float angle = r > 0.001 ? atan(wheelPos.y, wheelPos.x) + PI * 0.5 : 0.0;
     float y = clamp((wheelPos.y + floor(Viewport.y * 0.5)) / Viewport.y, 0.0, 1.0);
@@ -430,24 +428,18 @@ void main() {
         vec3 skyColor = mix(vec3(0.39, 0.42, 0.48), 0.12 + 0.52 * AccentColor, 0.48);
         vec3 enamel = mix(shadeColor, skyColor, sky * sky);
         float edgeDist = min(abs(r - hub), abs(r - rim));
-        if (seam > 0.0) edgeDist = min(edgeDist, abs(r - seam));
         enamel *= 0.64 + 0.36 * smoothstep(0.4, 3.2, edgeDist);
         enamel = mix(INK + 0.040 * sky, enamel, face);
-        float inlayRadius = rim - RailMetrics.z;
+        float inlayRadius = rim - RailMetrics.y;
         float track = smoothstep(inlayRadius - aa, inlayRadius + aa, r);
         enamel = mix(enamel, INK + vec3(0.063, 0.055, 0.049) * sky, track);
         float disc = clamp(0.5 - (r - outline) / aa, 0.0, 1.0);
         over(layer, enamel, disc * mix(mix(0.68, 0.84, face), 0.95, track));
         int equipped = int(SlotSelection.y);
         if (equipped >= 0 && r > hub - aa && r < inlayRadius + aa) {
-            bool outerRing = float(equipped) >= RingCounts.x;
-            float count = outerRing ? RingCounts.y : RingCounts.x;
-            float index = float(equipped) - (outerRing ? RingCounts.x : 0.0);
-            float inner = outerRing ? seam : hub;
-            float outer = seam > 0.0 && !outerRing ? seam : inlayRadius;
-            float arc = abs(mod(angle - index * TAU / count + PI, TAU) - PI);
-            float mask = sectorMask(r, arc, aa, PI / count, inner, outer);
-            float depth = clamp((r - inner) / (outer - inner), 0.0, 1.0);
+            float arc = abs(mod(angle - float(equipped) * TAU / SlotCount + PI, TAU) - PI);
+            float mask = sectorMask(r, arc, aa, PI / SlotCount, hub, inlayRadius);
+            float depth = clamp((r - hub) / (inlayRadius - hub), 0.0, 1.0);
             vec3 pigment = slotColor(equipped);
             vec3 glaze = mix(INK * 0.65 + pigment * 0.04, vec3(0.052) + pigment * 0.29,
                              0.15 + 0.66 * depth + 0.16 * sky);
@@ -468,9 +460,8 @@ void main() {
         dividers(layer, r, angle, aa, metal);
         metalRail(layer, r - (hub - 2.45), 0.51, -radial, aa, metal);
         metalRail(layer, r - hub, RailMetrics.x, radial, aa, metal);
-        if (seam > 0.0) metalRail(layer, r - seam, RailMetrics.y, radial, aa, metal);
         float inlay = r - inlayRadius;
-        over(layer, INK, 0.86 * band(inlay, RailMetrics.w, aa));
+        over(layer, INK, 0.86 * band(inlay, RailMetrics.z, aa));
         vec3 inlayMetal = mix(metal, 0.13 + 0.73 * AccentColor, 0.66);
         metalRail(layer, inlay, 0.58, -radial, aa, inlayMetal);
         if (r > rim - 7.5) ruler(layer, r, rim, angle, aa, metal);
