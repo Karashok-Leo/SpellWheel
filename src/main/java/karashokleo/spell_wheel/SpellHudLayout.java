@@ -20,14 +20,14 @@ public record SpellHudLayout(
     {
         int right = width / 2 - 91 - (leftOffHand ? 29 : 0) - HOTBAR_GAP;
         int fitting = (right - EDGE - 2) / CELL;
-        int capacity = Math.max(1, Math.min(4, fitting));
+        int capacity = Math.max(5, Math.min(9, fitting));
         int rows = (count + capacity - 1) / capacity;
         int base = count / rows;
         int extra = count % rows;
         int firstExtra = (rows - extra + 1) / 2;
-        int center = fitting < 1 ? EDGE + rowWidth(1) / 2 : (EDGE + right) / 2;
-        int y = height - ROW_HEIGHT - (fitting < 1 ? 51 : 0);
-        int labelWidth = 2 * Math.min(center - EDGE, (fitting < 1 ? width - EDGE : right) - center);
+        int center = (EDGE + right) / 2;
+        int y = height - ROW_HEIGHT;
+        int labelWidth = 2 * Math.min(center - EDGE, right - center);
         return new SpellHudLayout(
             center,
             y,
