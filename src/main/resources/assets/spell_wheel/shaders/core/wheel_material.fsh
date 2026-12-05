@@ -458,6 +458,9 @@ void main() {
             over(layer, mix(hoverColor, IVORY, 0.16), 0.22 * hover + 0.43 * lip * nearEdge);
         }
         dividers(layer, r, angle, aa, metal);
+        if (r < hub) {
+            over(layer, vec3(0.0), 0.7 * (1.0 - r / hub));
+        }
         metalRail(layer, r - (hub - 2.45), 0.51, -radial, aa, metal);
         metalRail(layer, r - hub, RailMetrics.x, radial, aa, metal);
         float inlay = r - inlayRadius;
