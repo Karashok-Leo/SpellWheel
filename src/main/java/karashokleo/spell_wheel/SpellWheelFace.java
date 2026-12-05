@@ -9,8 +9,7 @@ public final class SpellWheelFace
     public static void draw(DrawContext context, float x, float y, float scale, float[] h, int slotIndex, Runnable drawLocal)
     {
         int offset = slotIndex * 6;
-        boolean tilted = h[offset] != 1f || h[offset + 1] != 0f || h[offset + 2] != 0f
-            || h[offset + 3] != 1f || h[offset + 4] != 0f || h[offset + 5] != 0f;
+        boolean tilted = h[offset] != 1f || h[offset + 1] != 0f || h[offset + 2] != 0f || h[offset + 3] != 1f || h[offset + 4] != 0f || h[offset + 5] != 0f;
         var matrices = context.getMatrices();
         var projection = RenderSystem.getProjectionMatrix();
         var sorting = RenderSystem.getVertexSorting();

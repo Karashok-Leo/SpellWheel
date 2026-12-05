@@ -53,9 +53,7 @@ float cutMask(vec2 p, vec2 axis, vec2 size, bool triangle, vec2 pixel) {
     for (int i = 0; i < 4; i++) {
         vec2 offset = vec2((i == 0 || i == 3) ? -0.25 : 0.25, i < 2 ? -0.25 : 0.25);
         vec2 q = p + localPoint(offset * pixel, axis);
-        float d = triangle
-            ? max(q.x - size.x, dot(vec2(-q.x, abs(q.y)), slope))
-            : dot(abs(q) - vec2(size.x, 0.0), slope);
+        float d = triangle ? max(q.x - size.x, dot(vec2(-q.x, abs(q.y)), slope)) : dot(abs(q) - vec2(size.x, 0.0), slope);
         sum += clamp(0.5 - d / aa, 0.0, 1.0);
     }
     return 0.25 * sum;
@@ -84,8 +82,7 @@ void ruler(inout vec4 layer, float r, float rim, float angle, float pixel, vec3 
     float end = rim + 1.20;
     float start = rim - (major ? 4.9 : 2.8);
     float side = r * sin(angle - tick * stepAngle);
-    float mask = band(side, major ? 0.31 : 0.22, pixel)
-               * band(r - 0.5 * (start + end), 0.5 * (end - start), pixel);
+    float mask = band(side, major ? 0.31 : 0.22, pixel) * band(r - 0.5 * (start + end), 0.5 * (end - start), pixel);
     over(layer, major ? mix(metal, IVORY, 0.69) : metal, mask * (major ? 0.96 : 0.66));
 }
 
@@ -112,8 +109,7 @@ void bezelMark(inout vec4 layer, float angle, float rim, vec2 pixel, vec3 metal)
 
     vec2 stone = extent * 0.63;
     over(layer, INK, cutMask(p, axis, stone + 0.25, false, pixel));
-    vec3 jewel = mix(0.12 * AccentColor + 0.035, 0.72 * AccentColor + 0.23,
-                     smoothstep(-0.88, 0.82, light));
+    vec3 jewel = mix(0.12 * AccentColor + 0.035, 0.72 * AccentColor + 0.23, smoothstep(-0.88, 0.82, light));
     over(layer, jewel, cutMask(p, axis, stone, false, pixel));
     vec2 glint = p - localPoint(LIGHT * (cardinal ? 0.60 : 0.32), axis);
     over(layer, mix(AccentColor, IVORY, 0.73), cutMask(glint, axis, stone * 0.31, false, pixel));
@@ -158,8 +154,10 @@ float needleMask(vec2 p, float size, vec2 axis, vec2 pixel) {
     for (int i = 0; i < 4; i++) {
         vec2 offset = vec2(i < 2 ? -0.25 : 0.25, (i % 2 == 0) ? -0.25 : 0.25);
         vec2 q = p + localPoint(offset * pixel, axis);
-        float d = max(dot(vec2(q.x - NEEDLE_FRONT * size, abs(q.y)), frontNormal),
-                      dot(vec2(-q.x - NEEDLE_BACK * size, abs(q.y)), backNormal));
+        float d = max(
+            dot(vec2(q.x - NEEDLE_FRONT * size, abs(q.y)), frontNormal),
+            dot(vec2(-q.x - NEEDLE_BACK * size, abs(q.y)), backNormal)
+        );
         mask += 0.25 * clamp(0.5 - d / aa, 0.0, 1.0);
     }
     return mask;
@@ -193,8 +191,7 @@ void compass(inout vec4 layer, vec2 pixel, vec3 metal) {
     float well = needleMask(p, 0.49, axis, footprint);
     over(layer, mix(INK, metal * 0.65, 1.0 - lit), opening - well);
     float crystal = needleMask(p, 0.255, axis, footprint);
-    float reflected = clamp(0.52 + 0.43 * light + 0.18 * dot(localPoint(Dial.zw, axis),
-        vec2(forward * 2.0 - 1.0, lower * 2.0 - 1.0)), 0.0, 1.0);
+    float reflected = clamp(0.52 + 0.43 * light + 0.18 * dot(localPoint(Dial.zw, axis), vec2(forward * 2.0 - 1.0, lower * 2.0 - 1.0)), 0.0, 1.0);
     vec3 gem = mix(AccentColor * 0.31 + 0.06, mix(AccentColor, IVORY, 0.70), reflected);
     over(layer, gem, crystal);
 }
@@ -205,8 +202,7 @@ vec3 slotColor(int index) {
 }
 
 float sectorMask(float r, float distanceToAxis, float aa, float halfArc, float inner, float outer) {
-    float sides = halfArc >= PI - 0.0001 ? 1.0
-                : smoothstep(-0.5 * aa, 0.5 * aa, r * (halfArc - distanceToAxis));
+    float sides = halfArc >= PI - 0.0001 ? 1.0 : smoothstep(-0.5 * aa, 0.5 * aa, r * (halfArc - distanceToAxis));
     return sides * band(r - (inner + outer) * 0.5, (outer - inner) * 0.5, aa);
 }
 
@@ -239,14 +235,15 @@ void sockets(inout vec4 layer, vec2 pixel, vec3 metal) {
         vec2 perspective = vec2(FaceTransform[f+4], FaceTransform[f+5]);
         mat2 inverseBasis = inverse(basis);
         vec2 face = facePoint(delta, inverseBasis, perspective);
-        mat2 jacobian = (1.0 + dot(perspective, face)) *
-                        (inverseBasis + outerProduct(face, perspective * inverseBasis));
+        mat2 jacobian = (1.0 + dot(perspective, face)) * (inverseBasis + outerProduct(face, perspective * inverseBasis));
         vec2 facePixel = abs(jacobian[0]) * pixel.x + abs(jacobian[1]) * pixel.y;
         float height = 0.2 + 2.1 * lift;
         vec2 under = p + LIGHT * (0.7 + height);
         vec2 penumbra = footprint + vec2(0.48 + 0.48 * height);
-        float shadow = max(cutMask(under, axis, vec2(radius + 0.4), false, penumbra),
-                           boxMask(facePoint(under * scale, inverseBasis, perspective) / scale, vec2(9.2), penumbra));
+        float shadow = max(
+            cutMask(under, axis, vec2(radius + 0.4), false, penumbra),
+            boxMask(facePoint(under * scale, inverseBasis, perspective) / scale, vec2(9.2), penumbra)
+        );
         over(layer, INK * 0.56, shadow * (0.51 + 0.21 * lift));
 
         vec3 school = slotColor(i);
@@ -254,8 +251,7 @@ void sockets(inout vec4 layer, vec2 pixel, vec3 metal) {
         vec3 alloy = mix(metal, 0.14 + 0.70 * school, 0.42);
         vec3 edge = mix(alloy * 0.44, mix(alloy, IVORY, 0.51), smoothstep(-0.82, 0.82, key));
         float diagonal = dot(p, vec2(0.82, -0.57));
-        float catchLight = (1.0 - smoothstep(0.6, 4.2, abs(diagonal - mix(-15.0, 15.0, lift))))
-                         * (4.0 * lift * (1.0 - lift));
+        float catchLight = (1.0 - smoothstep(0.6, 4.2, abs(diagonal - mix(-15.0, 15.0, lift)))) * (4.0 * lift * (1.0 - lift));
         float glint = 0.56 * catchLight;
         over(layer, INK, cutMask(p, axis, vec2(radius + 0.35), false, footprint));
         over(layer, mix(edge, IVORY, glint), cutMask(p, axis, vec2(radius), false, footprint));
@@ -309,8 +305,7 @@ const vec3 PAGE_WELL[8] = vec3[8](
 // Radius in the eight-sided marquise. Each quadrant has a different shoulder.
 float pageHull(vec2 p, out int side) {
     bool left = p.x < 0.0, top = p.y < 0.0;
-    vec2 shoulder = top ? vec2(left ? 0.49 : 0.50, 0.72)
-                        : (left ? vec2(0.49, 0.72) : vec2(0.48, 0.74));
+    vec2 shoulder = top ? vec2(left ? 0.49 : 0.50, 0.72) : (left ? vec2(0.49, 0.72) : vec2(0.48, 0.74));
     vec2 q = abs(p);
     float end = q.x + q.y * (1.0 - shoulder.x) / shoulder.y;
     float flank = q.y + q.x * (1.0 - shoulder.y) / shoulder.x;
@@ -349,8 +344,7 @@ vec4 pageStoneSample(vec2 q, float shadowDrop, float lift, vec3 warm) {
     }
     if (pageHull(q / vec2(0.74, 0.72), unused) <= 1.0) {
         int facet = pageGemFacet(q);
-        vec3 gem = facet < 4 ? mix(warm, PAGE_IVORY, PAGE_GEM_LIGHT[facet])
-                             : mix(vec3(22, 21, 25), warm, PAGE_GEM_LIGHT[facet]);
+        vec3 gem = facet < 4 ? mix(warm, PAGE_IVORY, PAGE_GEM_LIGHT[facet]) : mix(vec3(22, 21, 25), warm, PAGE_GEM_LIGHT[facet]);
         return vec4(mix(PAGE_WELL[facet], gem, lift), 1.0);
     }
     if (hull <= 0.73) return vec4(37, 38, 40, 1);
@@ -441,8 +435,10 @@ void main() {
             float mask = sectorMask(r, arc, aa, PI / SlotCount, hub, inlayRadius);
             float depth = clamp((r - hub) / (inlayRadius - hub), 0.0, 1.0);
             vec3 pigment = slotColor(equipped);
-            vec3 glaze = mix(INK * 0.65 + pigment * 0.04, vec3(0.052) + pigment * 0.29,
-                             0.15 + 0.66 * depth + 0.16 * sky);
+            vec3 glaze = mix(
+                INK * 0.65 + pigment * 0.04, vec3(0.052) + pigment * 0.29,
+                0.15 + 0.66 * depth + 0.16 * sky
+            );
             over(layer, glaze, mask * 0.84);
         }
         float lip = 0.0;
@@ -452,8 +448,7 @@ void main() {
             highlight = mix(hoverColor, IVORY, 0.70);
             float arc = abs(mod(angle - HoverSector.z + 0.5 * PI, TAU) - PI);
             float hover = sectorMask(r, arc, aa, HoverSector.w, HoverSector.x, HoverSector.y);
-            lip = hover * (1.0 - 0.5 * smoothstep(0.0, HoverSector.w, arc))
-                  * (0.58 + 0.42 * SlotLift[int(SlotSelection.x)]);
+            lip = hover * (1.0 - 0.5 * smoothstep(0.0, HoverSector.w, arc)) * (0.58 + 0.42 * SlotLift[int(SlotSelection.x)]);
             float nearEdge = exp(-max(HoverSector.y - r - 0.6, 0.0) * 0.19);
             over(layer, mix(hoverColor, IVORY, 0.16), 0.22 * hover + 0.43 * lip * nearEdge);
         }
