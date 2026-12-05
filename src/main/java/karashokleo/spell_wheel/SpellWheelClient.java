@@ -231,7 +231,6 @@ public final class SpellWheelClient implements ClientModInitializer
         var client = MinecraftClient.getInstance();
         var chosen = canPlay(client) && client.currentScreen == null ? selectedSlot(player) : null;
         var useSlot = chosen == null ? null : new SpellHotbar.Slot(chosen.spell(), chosen.castMode(), USE_BINDING, null);
-        // The wheel displays every slot. Spell Engine handles only the selected use-key slot.
         hotbar.slots.replaceAll(slot -> slot == chosen ? useSlot : new SpellHotbar.Slot(slot.spell(), slot.castMode(), null, null));
         hotbar.structuredSlots = new SpellHotbar.StructuredSlots(useSlot, List.of());
     }

@@ -24,9 +24,7 @@ public record SpellHudLayout(
         int rows = (count + capacity - 1) / capacity;
         int base = count / rows;
         int extra = count % rows;
-        // Assign the extra slots to a centered band of rows, breaking a center tie toward the bottom.
         int firstExtra = (rows - extra + 1) / 2;
-        // Center in the free side lane; above the vanilla HUD if even one slot cannot fit there.
         int center = fitting < 1 ? EDGE + rowWidth(1) / 2 : (EDGE + right) / 2;
         int y = height - ROW_HEIGHT - (fitting < 1 ? 51 : 0);
         int labelWidth = 2 * Math.min(center - EDGE, (fitting < 1 ? width - EDGE : right) - center);

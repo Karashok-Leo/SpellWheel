@@ -17,7 +17,7 @@ uniform float EquippedScale; // front face and sprite scale about their shared s
 uniform float FaceTransform[120]; // row-major 2x2 basis and perspective vector for each square
 uniform float MotionPhase;   // one slow cycle in [0, 1)
 uniform vec4 RailMetrics;    // hub rail half, seam rail half, inlay inset, inlay half
-uniform vec3 SlotMetrics;    // face half, hover lift scale, pointer margin
+uniform vec4 SlotMetrics;    // face half, hover lift scale, pointer margin, icon half
 
 const float PI = 3.14159265;
 const float TAU = 6.28318531;
@@ -29,7 +29,6 @@ void over(inout vec4 layer, vec3 color, float alpha) {
     layer = vec4(color * alpha, alpha) + layer * (1.0 - alpha);
 }
 
-// Integral of a finite strip across a pixel. Subpixel rules retain proportional opacity.
 float band(float offset, float halfWidth, float pixel) {
     return clamp((halfWidth - offset) / pixel + 0.5, 0.0, 1.0)
          - clamp((-halfWidth - offset) / pixel + 0.5, 0.0, 1.0);
@@ -45,8 +44,6 @@ vec2 localPoint(vec2 p, vec2 axis) {
     return vec2(dot(p, axis), dot(p, tangent(axis)));
 }
 
-// Four subpixel positions refine acute corners. Each sample integrates the
-// remaining half-pixel footprint against the sloped edge instead of a hard threshold.
 float cutMask(vec2 p, vec2 axis, vec2 size, bool triangle, vec2 pixel) {
     vec2 slope = normalize(size.yx);
     float aa = max(pixel.x, pixel.y) * 0.55;
@@ -62,8 +59,6 @@ float cutMask(vec2 p, vec2 axis, vec2 size, bool triangle, vec2 pixel) {
     return 0.25 * sum;
 }
 
-// Integrate the two bevels and the face across the pixel footprint. Sampling just
-// the normal at the pixel center makes thin rings alternate bright and dark steps.
 void metalRail(inout vec4 layer, float offset, float width, vec2 radial, float pixel, vec3 metal) {
     width = max(width, 0.56 * pixel);
     float mask = band(offset, width, pixel);
@@ -84,7 +79,6 @@ void ruler(inout vec4 layer, float r, float rim, float angle, float pixel, vec3 
     float stepAngle = TAU / (rim > 80.0 ? 96.0 : 64.0);
     float tick = floor(angle / stepAngle + 0.5);
     bool major = mod(tick, 4.0) == 0.0;
-    // Both graduations are struck into the rail. Their outer ends tuck under B1.
     float end = rim + 1.20;
     float start = rim - (major ? 4.9 : 2.8);
     float side = r * sin(angle - tick * stepAngle);
@@ -119,7 +113,6 @@ void bezelMark(inout vec4 layer, float angle, float rim, vec2 pixel, vec3 metal)
     vec3 jewel = mix(0.12 * AccentColor + 0.035, 0.72 * AccentColor + 0.23,
                      smoothstep(-0.88, 0.82, light));
     over(layer, jewel, cutMask(p, axis, stone, false, pixel));
-    // A small polished table above the four cut faces, nudged toward the light.
     vec2 glint = p - localPoint(LIGHT * (cardinal ? 0.60 : 0.32), axis);
     over(layer, mix(AccentColor, IVORY, 0.73), cutMask(glint, axis, stone * 0.31, false, pixel));
 }
@@ -153,8 +146,6 @@ void pointer(inout vec4 layer, vec2 pixel, vec3 metal) {
     over(layer, blade, cutMask(p, Dial.xy, size, true, pixel));
 }
 
-// Every contour is a scaled copy of these four vertices about the axle at (0, 0).
-// The shoulders of the frame, opening and gemstone all lie on the same transverse axis.
 const float NEEDLE_FRONT = 14.6;
 const float NEEDLE_BACK = 8.6;
 const float NEEDLE_WAIST = 3.85;
@@ -189,7 +180,6 @@ void compass(inout vec4 layer, vec2 pixel, vec3 metal) {
     float lower = clamp(0.5 + p.y / dot(abs(tangent(axis)), footprint), 0.0, 1.0);
     float light = facetLight(p, axis, vec2(mix(NEEDLE_BACK, NEEDLE_FRONT, forward), NEEDLE_WAIST), footprint);
     float lit = smoothstep(-0.90, 0.90, light);
-    // Two planar faces meet along y = 0. Only pixels crossing the crease mix the two colours.
     vec2 key = localPoint(LIGHT, axis);
     float keyAbove = 0.5 - 0.5 * key.y;
     vec3 longUpper = mix(metal, IVORY, 0.53 + 0.32 * keyAbove);
@@ -203,7 +193,6 @@ void compass(inout vec4 layer, vec2 pixel, vec3 metal) {
     float well = needleMask(p, 0.49, axis, footprint);
     over(layer, mix(INK, metal * 0.65, 1.0 - lit), opening - well);
     float crystal = needleMask(p, 0.255, axis, footprint);
-    // The reflection follows the gaze inside the gemstone. Its vertices stay on the axle.
     float reflected = clamp(0.52 + 0.43 * light + 0.18 * dot(localPoint(Dial.zw, axis),
         vec2(forward * 2.0 - 1.0, lower * 2.0 - 1.0)), 0.0, 1.0);
     vec3 gem = mix(AccentColor * 0.31 + 0.06, mix(AccentColor, IVORY, 0.70), reflected);
@@ -232,7 +221,6 @@ void sockets(inout vec4 layer, vec2 pixel, vec3 metal) {
     int equipped = int(SlotSelection.y);
     const vec2 axis = vec2(1.0, 0.0);
     for (int order = 0; order < count; order++) {
-        // The equipped card sits above the other fittings, matching the icon draw order.
         int i = order;
         if (equipped >= 0 && order >= equipped) i = order == count - 1 ? equipped : order + 1;
         int base = i * 4;
@@ -251,7 +239,6 @@ void sockets(inout vec4 layer, vec2 pixel, vec3 metal) {
         vec2 perspective = vec2(FaceTransform[f+4], FaceTransform[f+5]);
         mat2 inverseBasis = inverse(basis);
         vec2 face = facePoint(delta, inverseBasis, perspective);
-        // Screen-pixel footprint in face coordinates, including the perspective divide.
         mat2 jacobian = (1.0 + dot(perspective, face)) *
                         (inverseBasis + outerProduct(face, perspective * inverseBasis));
         vec2 facePixel = abs(jacobian[0]) * pixel.x + abs(jacobian[1]) * pixel.y;
@@ -266,7 +253,6 @@ void sockets(inout vec4 layer, vec2 pixel, vec3 metal) {
         float key = facetLight(p, axis, vec2(radius), footprint);
         vec3 alloy = mix(metal, 0.14 + 0.70 * school, 0.42);
         vec3 edge = mix(alloy * 0.44, mix(alloy, IVORY, 0.51), smoothstep(-0.82, 0.82, key));
-        // The metal lip catches light while the socket lifts.
         float diagonal = dot(p, vec2(0.82, -0.57));
         float catchLight = (1.0 - smoothstep(0.6, 4.2, abs(diagonal - mix(-15.0, 15.0, lift))))
                          * (4.0 * lift * (1.0 - lift));
@@ -275,7 +261,6 @@ void sockets(inout vec4 layer, vec2 pixel, vec3 metal) {
         over(layer, mix(edge, IVORY, glint), cutMask(p, axis, vec2(radius), false, footprint));
         vec3 backing = mix(INK + 0.03, alloy * 0.45, 0.48 + 0.27 * key);
         if (chosen) {
-            // The square bezel covers the middle of this diamond, leaving four cut points.
             bool horizontal = abs(p.x) > abs(p.y);
             vec2 facet = horizontal ? p : p.yx;
             float aa = max(footprint.x, footprint.y);
@@ -300,7 +285,6 @@ void sockets(inout vec4 layer, vec2 pixel, vec3 metal) {
             float soft = 0.95 + 0.51 * cardHeight + 0.5 * max(pixel.x, pixel.y);
             over(layer, INK * 0.54, 0.73 * (1.0 - smoothstep(-soft, soft, distance)));
         }
-        // Only the bezel and its contents share the face transform. The mount stays in socket space.
         p = face / faceScale;
         footprint = facePixel / faceScale;
         float join = smoothstep(-footprint.x, footprint.x, abs(p.x) - abs(p.y));
@@ -309,8 +293,8 @@ void sockets(inout vec4 layer, vec2 pixel, vec3 metal) {
         vec3 frame = mix(alloy * 0.52, mix(alloy, IVORY, 0.60), 0.5 + 0.5 * sideLight);
         frame = mix(frame, IVORY, min(1.0, 0.19 * lift + glint));
         over(layer, INK, boxMask(p, vec2(SlotMetrics.x), footprint));
-        over(layer, frame, boxMask(p, vec2(9.0), footprint));
-        over(layer, vec3(26, 19, 32) / 255.0, boxMask(p, vec2(8.0), footprint));
+        over(layer, frame, boxMask(p, vec2(SlotMetrics.w + 1.0), footprint));
+        over(layer, vec3(26, 19, 32) / 255.0, boxMask(p, vec2(SlotMetrics.w), footprint));
     }
 }
 
@@ -339,7 +323,6 @@ void main() {
         float edgeDist = min(abs(r - hub), abs(r - rim));
         if (seam > 0.0) edgeDist = min(edgeDist, abs(r - seam));
         enamel *= 0.64 + 0.36 * smoothstep(0.4, 3.2, edgeDist);
-        // The dark recessed hub and chapter ring separate the bright fittings from the enamel.
         enamel = mix(INK + 0.040 * sky, enamel, face);
         float inlayRadius = rim - RailMetrics.z;
         float track = smoothstep(inlayRadius - aa, inlayRadius + aa, r);
@@ -391,7 +374,6 @@ void main() {
         sockets(layer, pixel, metal);
         if (r < min(hub, NEEDLE_FRONT + 3.0)) compass(layer, pixel, metal);
     }
-    // The arrow stands beyond the compass points, outside the disc's drawing bounds.
     if (r > rim + 8.0 && r < rim + SlotMetrics.z) pointer(layer, pixel, metal);
     if (PageInfo.y > 1.0) {
         float page = floor((wheelPos.x + 4.0 * (PageInfo.y - 1.0)) / 8.0 + 0.5);

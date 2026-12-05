@@ -4,7 +4,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.option.KeyBinding;
-import net.minecraft.client.render.*;
+import net.minecraft.client.render.RenderLayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
@@ -123,7 +123,6 @@ public final class SpellWheelScreen extends Screen
         }
         float rim = rings[rings.length - 1].outer();
 
-        // A centered rectangle, half the viewport on each axis, is one quarter of its area.
         updateGaze((float) (dx * 4 / width), (float) (dy * 4 / height));
         long now = Util.getMeasuringTimeMs();
         long elapsed = updateSlotMotion(now, hover, dx, dy);
@@ -167,7 +166,6 @@ public final class SpellWheelScreen extends Screen
             gazeY = y;
         } else if (!gazeOutside)
         {
-            // Preserve the exit point even if one frame steps across the boundary.
             float tx = Math.abs(x) > 1 ? (Math.copySign(1, x) - gazeX) / (x - gazeX) : 1;
             float ty = Math.abs(y) > 1 ? (Math.copySign(1, y) - gazeY) / (y - gazeY) : 1;
             float t = Math.min(tx, ty);
@@ -246,7 +244,6 @@ public final class SpellWheelScreen extends Screen
         float margin = .55f;
         float radius = (float) Math.hypot(x, y);
         float railGap = Math.min(radius - ring.innerEdge(), ring.outerEdge(ring == lastRing) - radius);
-        // The face grows about the socket center. Its farthest corner is sqrt(2) half-widths away.
         float maxHalf = (railGap - margin) / (float) Math.sqrt(2);
         float projectedWidth = faceMotion.rolledWidth(chosen);
         int count = lastRing.first() + lastRing.count();
@@ -255,7 +252,7 @@ public final class SpellWheelScreen extends Screen
             if (i != chosen)
             {
                 float separation = Math.max(Math.abs(x - slotData[4 * i]), Math.abs(y - slotData[4 * i + 1]));
-                float iconHalf = 8f * (1f + SpellWheelLayout.HOVER_LIFT_SCALE * slotLift[i]) * faceMotion.rolledWidth(i);
+                float iconHalf = SpellWheelLayout.ICON_HALF * (1f + SpellWheelLayout.HOVER_LIFT_SCALE * slotLift[i]) * faceMotion.rolledWidth(i);
                 maxHalf = Math.min(maxHalf, (separation - iconHalf - margin) / projectedWidth);
             }
         }
@@ -295,26 +292,10 @@ public final class SpellWheelScreen extends Screen
     private static void drawCooldown(DrawContext context, float fraction, int x, int y)
     {
         int rows = Math.min(16, Math.round(Math.min(1f, fraction) * 16));
-        if (rows <= 0)
+        if (rows > 0)
         {
-            return;
+            context.fill(RenderLayer.getGuiOverlay(), x, y + 16 - rows, x + 16, y + 16, 0xAA121724);
         }
-        context.draw();
-        RenderSystem.disableDepthTest();
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.setShader(GameRenderer::getPositionColorProgram);
-        var matrix = context.getMatrices().peek().getPositionMatrix();
-        var buffer = Tessellator.getInstance().getBuffer();
-        float top = y + 16 - rows;
-        float bottom = y + 16;
-        buffer.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
-        buffer.vertex(matrix, x, top, 0).color(18, 23, 36, 170).next();
-        buffer.vertex(matrix, x, bottom, 0).color(18, 23, 36, 170).next();
-        buffer.vertex(matrix, x + 16, bottom, 0).color(18, 23, 36, 170).next();
-        buffer.vertex(matrix, x + 16, top, 0).color(18, 23, 36, 170).next();
-        BufferRenderer.drawWithGlobalProgram(buffer.end());
-        RenderSystem.enableDepthTest();
     }
 
     @Override

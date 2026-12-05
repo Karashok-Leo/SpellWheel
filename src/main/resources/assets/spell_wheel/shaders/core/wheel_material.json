@@ -27,6 +27,6 @@
     { "name": "SlotSelection", "type": "float", "count": 2, "values": [-1, -1] },
     { "name": "AccentColor", "type": "float", "count": 3, "values": [1, 1, 1] },
     { "name": "RailMetrics", "type": "float", "count": 4, "values": [0.76, 0.5, 5.6, 1.12] },
-    { "name": "SlotMetrics", "type": "float", "count": 3, "values": [9.4, 0.06, 21.0] }
+    { "name": "SlotMetrics", "type": "float", "count": 4, "values": [9.4, 0.06, 21.0, 8.0] }
   ]
 }

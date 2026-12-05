@@ -44,7 +44,8 @@ public final class SpellWheelMaterial
         program.getUniformOrDefault("SlotMetrics").set(
             SpellWheelLayout.FACE_HALF,
             SpellWheelLayout.HOVER_LIFT_SCALE,
-            SpellWheelLayout.POINTER_MARGIN
+            SpellWheelLayout.POINTER_MARGIN,
+            SpellWheelLayout.ICON_HALF
         );
         var sector = program.getUniformOrDefault("HoverSector");
         sector.set(0f, 0f, 0f, 0f);

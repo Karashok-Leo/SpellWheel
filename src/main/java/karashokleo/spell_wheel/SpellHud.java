@@ -49,7 +49,6 @@ public final class SpellHud
         }
         if (visible.isEmpty() && client.currentScreen instanceof HudConfigScreen)
         {
-            // Keep the bar draggable when the only equipped action is hidden in wheel mode.
             spells = SpellHotBarWidget.ViewModel.mock().spells();
             for (int i = 0; i < spells.size(); i++)
             {
@@ -67,7 +66,6 @@ public final class SpellHud
         int dx, dy;
         if (hotbar.origin == DEFAULT_HOTBAR.origin)
         {
-            // The default anchor follows the side of the vanilla hotbar. Dragging adds to that position.
             dx = Math.round(hotbar.offset.x - DEFAULT_HOTBAR.offset.x);
             dy = Math.round(hotbar.offset.y - DEFAULT_HOTBAR.offset.y);
         } else

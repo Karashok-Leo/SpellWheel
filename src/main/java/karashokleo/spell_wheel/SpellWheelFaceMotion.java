@@ -47,7 +47,6 @@ public final class SpellWheelFaceMotion
                     targetY = (float) (y / length);
                 }
             }
-            // A direct hover takes control even at the exact center, where both tilt targets are zero.
             boolean sway = (i == chosen || i == hover) && !onFace;
             rollAngles[i] = follow(rollAngles[i], sway ? swing : 0f, response);
             tiltX[i] = follow(tiltX[i], targetX, response);
@@ -67,7 +66,6 @@ public final class SpellWheelFaceMotion
         double cy = Math.cos(yaw), sy = Math.sin(yaw);
         double cp = Math.cos(pitch), sp = Math.sin(pitch);
         double cr = Math.cos(roll), sr = Math.sin(roll);
-        // Rotate the face in its own plane first, then tilt it toward the cursor and project.
         transforms[at] = (float) (cy * cr);
         transforms[at + 1] = (float) (-cy * sr);
         transforms[at + 2] = (float) (sp * sy * cr + cp * sr);

@@ -22,8 +22,6 @@ public final class SpellWheelFace
             {
                 context.draw();
                 var faceToView = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(matrices.peek().getPositionMatrix());
-                // Conjugate the GUI-plane warp into view space. Only local x/y contribute
-                // to w, so all depths in a native 3-D item follow the same screen warp.
                 var warp = new Matrix4f(
                     h[offset], h[offset + 2], 0, h[offset + 4],
                     h[offset + 1], h[offset + 3], 0, h[offset + 5],

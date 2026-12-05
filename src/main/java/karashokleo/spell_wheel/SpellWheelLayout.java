@@ -14,6 +14,7 @@ public final class SpellWheelLayout
     public static final float POINTER_MARGIN = 21f;
     public static final float LABEL_MARGIN = 31f;
     public static final float FACE_HALF = 9.4f;
+    public static final float ICON_HALF = 8f;
     public static final float HOVER_LIFT_SCALE = .06f;
     public static final float EQUIPPED_SCALE = 1.15f;
 
@@ -79,7 +80,6 @@ public final class SpellWheelLayout
             if (radius < ring.outer() || i == rings.length - 1)
             {
                 double relative = (Math.atan2(y, x) - TOP + ring.step() / 2.0 + TAU) % TAU;
-                // A value just below TAU can round up to count when divided by the sector angle.
                 int sector = Math.min((int) (relative / ring.step()), ring.count() - 1);
                 return ring.first() + sector;
             }
