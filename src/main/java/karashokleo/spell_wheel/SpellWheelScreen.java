@@ -134,7 +134,7 @@ public final class SpellWheelScreen extends Screen
         {
             if (index != chosen)
             {
-                drawSlot(context, first, index, cx, cy, 1f + .06f * slotLift[index], delta);
+                drawSlot(context, first, index, cx, cy, 1f + SpellWheelLayout.HOVER_LIFT_SCALE * slotLift[index], delta);
             }
         }
         if (chosen >= 0)
@@ -146,8 +146,7 @@ public final class SpellWheelScreen extends Screen
         {
             var slot = spells.get(first + hover);
             var label = SpellWheelClient.spellName(slot);
-            // Leave room for the raised compass setting and the arrow above it.
-            int y = Math.max(1, cy - (int) Math.ceil(rim) - 21 - textRenderer.fontHeight);
+            int y = Math.max(1, cy - (int) Math.ceil(rim) - (int) SpellWheelLayout.POINTER_MARGIN - textRenderer.fontHeight);
             SpellHud.centerLabel(context, textRenderer, label, cx, y, width - 18, SpellWheelClient.schoolColor(slot));
         }
         RenderSystem.disableBlend();
@@ -250,13 +249,13 @@ public final class SpellWheelScreen extends Screen
             if (i != chosen)
             {
                 float separation = Math.max(Math.abs(x - slotData[4 * i]), Math.abs(y - slotData[4 * i + 1]));
-                float iconHalf = 8f * (1f + .06f * slotLift[i]) * faceMotion.rolledWidth(i);
+                float iconHalf = 8f * (1f + SpellWheelLayout.HOVER_LIFT_SCALE * slotLift[i]) * faceMotion.rolledWidth(i);
                 maxHalf = Math.min(maxHalf, (separation - iconHalf - margin) / projectedWidth);
             }
         }
-        float baseScale = 1f + .06f * slotLift[chosen];
-        float targetScale = baseScale * (1.15f - .02f * (float) Math.cos(SpellWheelLayout.TAU * phase));
-        return Math.max(baseScale, Math.min(targetScale, maxHalf / 9.4f));
+        float baseScale = 1f + SpellWheelLayout.HOVER_LIFT_SCALE * slotLift[chosen];
+        float targetScale = baseScale * (SpellWheelLayout.EQUIPPED_SCALE - .02f * (float) Math.cos(SpellWheelLayout.TAU * phase));
+        return Math.max(baseScale, Math.min(targetScale, maxHalf / SpellWheelLayout.FACE_HALF));
     }
 
     private void drawSlot(DrawContext context, int first, int index, int cx, int cy, float scale, float delta)

@@ -36,8 +36,7 @@ public final class SpellWheelFaceMotion
             boolean onFace = false;
             if (i == hover)
             {
-                // Use the resting face bounds so the card cannot tilt itself out from under the cursor.
-                float half = 9.4f * (i == chosen ? 1.15f : 1f);
+                float half = SpellWheelLayout.FACE_HALF * (i == chosen ? SpellWheelLayout.EQUIPPED_SCALE : 1f);
                 double x = (mouseX - slotData[4 * i]) / half;
                 double y = (mouseY - slotData[4 * i + 1]) / half;
                 if (Math.max(Math.abs(x), Math.abs(y)) <= 1)

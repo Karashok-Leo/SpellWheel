@@ -7,6 +7,15 @@ public final class SpellWheelLayout
     public static final float DEAD = 22;
     public static final int MAX_SECTORS = 12;
     public static final int MAX_PAGE_SIZE = 20;
+    public static final float HUB_RAIL_HALF = .76f;
+    public static final float SEAM_RAIL_HALF = .5f;
+    public static final float INLAY_INSET = 5.6f;
+    public static final float INLAY_HALF = 1.12f;
+    public static final float POINTER_MARGIN = 21f;
+    public static final float LABEL_MARGIN = 31f;
+    public static final float FACE_HALF = 9.4f;
+    public static final float HOVER_LIFT_SCALE = .06f;
+    public static final float EQUIPPED_SCALE = 1.15f;
 
     public record Ring(int first, int count, float inner, float outer)
     {
@@ -22,13 +31,12 @@ public final class SpellWheelLayout
 
         public float innerEdge()
         {
-            return inner + (first == 0 ? .76f : .5f);
+            return inner + (first == 0 ? HUB_RAIL_HALF : SEAM_RAIL_HALF);
         }
 
         public float outerEdge(boolean outermost)
         {
-            // The outer inlay sits 5.6 units inside the hit radius and has a 1.12-unit half-width.
-            return outer - (outermost ? 5.6f + 1.12f : .5f);
+            return outer - (outermost ? INLAY_INSET + INLAY_HALF : SEAM_RAIL_HALF);
         }
 
         public float slotOrbit(boolean outermost)
@@ -81,7 +89,6 @@ public final class SpellWheelLayout
 
     private static float availableRadius(int width, int height)
     {
-        // The fixed pointer orbit, including its tail and shadow, extends 20 units past the rim.
-        return Math.max(34, Math.min(width / 2f - 21, height / 2f - 31));
+        return Math.max(34, Math.min(width / 2f - POINTER_MARGIN, height / 2f - LABEL_MARGIN));
     }
 }

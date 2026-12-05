@@ -35,6 +35,17 @@ public final class SpellWheelMaterial
         program.getUniformOrDefault("RingCounts").set((float) rings[0].count(), rings.length > 1 ? rings[1].count() : 0f);
         program.getUniformOrDefault("Dial").set((float) Math.cos(dialAngle), (float) Math.sin(dialAngle), gazeX, gazeY);
         program.getUniformOrDefault("AccentColor").set(((accent >> 16) & 255) / 255f, ((accent >> 8) & 255) / 255f, (accent & 255) / 255f);
+        program.getUniformOrDefault("RailMetrics").set(
+            SpellWheelLayout.HUB_RAIL_HALF,
+            SpellWheelLayout.SEAM_RAIL_HALF,
+            SpellWheelLayout.INLAY_INSET,
+            SpellWheelLayout.INLAY_HALF
+        );
+        program.getUniformOrDefault("SlotMetrics").set(
+            SpellWheelLayout.FACE_HALF,
+            SpellWheelLayout.HOVER_LIFT_SCALE,
+            SpellWheelLayout.POINTER_MARGIN
+        );
         var sector = program.getUniformOrDefault("HoverSector");
         sector.set(0f, 0f, 0f, 0f);
         for (var ring : rings)

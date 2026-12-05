@@ -16,6 +16,8 @@ uniform float SlotLift[20];  // eased hover response, also used to place the ico
 uniform float EquippedScale; // front face and sprite scale about their shared socket center
 uniform float FaceTransform[120]; // row-major 2x2 basis and perspective vector for each square
 uniform float MotionPhase;   // one slow cycle in [0, 1)
+uniform vec4 RailMetrics;    // hub rail half, seam rail half, inlay inset, inlay half
+uniform vec3 SlotMetrics;    // face half, hover lift scale, pointer margin
 
 const float PI = 3.14159265;
 const float TAU = 6.28318531;
@@ -236,7 +238,7 @@ void sockets(inout vec4 layer, vec2 pixel, vec3 metal) {
         int base = i * 4;
         bool chosen = i == equipped;
         float lift = SlotLift[i];
-        float scale = 1.0 + 0.06 * lift;
+        float scale = 1.0 + SlotMetrics.y * lift;
         vec2 delta = wheelPos - vec2(SlotData[base], SlotData[base + 1]);
         vec2 p = delta / scale;
         vec2 footprint = pixel / scale;
@@ -306,7 +308,7 @@ void sockets(inout vec4 layer, vec2 pixel, vec3 metal) {
         float sideLight = mix(sign(p.y) * faceLight.y, sign(p.x) * faceLight.x, join);
         vec3 frame = mix(alloy * 0.52, mix(alloy, IVORY, 0.60), 0.5 + 0.5 * sideLight);
         frame = mix(frame, IVORY, min(1.0, 0.19 * lift + glint));
-        over(layer, INK, boxMask(p, vec2(9.4), footprint));
+        over(layer, INK, boxMask(p, vec2(SlotMetrics.x), footprint));
         over(layer, frame, boxMask(p, vec2(9.0), footprint));
         over(layer, vec3(26, 19, 32) / 255.0, boxMask(p, vec2(8.0), footprint));
     }
@@ -339,17 +341,18 @@ void main() {
         enamel *= 0.64 + 0.36 * smoothstep(0.4, 3.2, edgeDist);
         // The dark recessed hub and chapter ring separate the bright fittings from the enamel.
         enamel = mix(INK + 0.040 * sky, enamel, face);
-        float track = smoothstep(rim - 5.6 - aa, rim - 5.6 + aa, r);
+        float inlayRadius = rim - RailMetrics.z;
+        float track = smoothstep(inlayRadius - aa, inlayRadius + aa, r);
         enamel = mix(enamel, INK + vec3(0.063, 0.055, 0.049) * sky, track);
         float disc = clamp(0.5 - (r - outline) / aa, 0.0, 1.0);
         over(layer, enamel, disc * mix(mix(0.68, 0.84, face), 0.95, track));
         int equipped = int(SlotSelection.y);
-        if (equipped >= 0 && r > hub - aa && r < rim - 5.6 + aa) {
+        if (equipped >= 0 && r > hub - aa && r < inlayRadius + aa) {
             bool outerRing = float(equipped) >= RingCounts.x;
             float count = outerRing ? RingCounts.y : RingCounts.x;
             float index = float(equipped) - (outerRing ? RingCounts.x : 0.0);
             float inner = outerRing ? seam : hub;
-            float outer = seam > 0.0 && !outerRing ? seam : rim - 5.6;
+            float outer = seam > 0.0 && !outerRing ? seam : inlayRadius;
             float arc = abs(mod(angle - index * TAU / count + PI, TAU) - PI);
             float mask = sectorMask(r, arc, aa, PI / count, inner, outer);
             float depth = clamp((r - inner) / (outer - inner), 0.0, 1.0);
@@ -372,10 +375,10 @@ void main() {
         }
         dividers(layer, r, angle, aa, metal);
         metalRail(layer, r - (hub - 2.45), 0.51, -radial, aa, metal);
-        metalRail(layer, r - hub, 0.76, radial, aa, metal);
-        if (seam > 0.0) metalRail(layer, r - seam, 0.5, radial, aa, metal);
-        float inlay = r - (rim - 5.6);
-        over(layer, INK, 0.86 * band(inlay, 1.12, aa));
+        metalRail(layer, r - hub, RailMetrics.x, radial, aa, metal);
+        if (seam > 0.0) metalRail(layer, r - seam, RailMetrics.y, radial, aa, metal);
+        float inlay = r - inlayRadius;
+        over(layer, INK, 0.86 * band(inlay, RailMetrics.w, aa));
         vec3 inlayMetal = mix(metal, 0.13 + 0.73 * AccentColor, 0.66);
         metalRail(layer, inlay, 0.58, -radial, aa, inlayMetal);
         if (r > rim - 7.5) ruler(layer, r, rim, angle, aa, metal);
@@ -389,11 +392,11 @@ void main() {
         if (r < min(hub, NEEDLE_FRONT + 3.0)) compass(layer, pixel, metal);
     }
     // The arrow stands beyond the compass points, outside the disc's drawing bounds.
-    if (r > rim + 8.0 && r < rim + 21.0) pointer(layer, pixel, metal);
+    if (r > rim + 8.0 && r < rim + SlotMetrics.z) pointer(layer, pixel, metal);
     if (PageInfo.y > 1.0) {
         float page = floor((wheelPos.x + 4.0 * (PageInfo.y - 1.0)) / 8.0 + 0.5);
         if (page >= 0.0 && page < PageInfo.y) {
-            float pageY = min(ceil(Viewport.y * 0.5) - 7.0, floor(rim) + 21.0);
+            float pageY = min(ceil(Viewport.y * 0.5) - 7.0, floor(rim) + SlotMetrics.z);
             vec2 p = wheelPos - vec2(8.0 * page - 4.0 * (PageInfo.y - 1.0), pageY + 1.5);
             over(layer, page == PageInfo.x ? mix(metal, vec3(1), 0.60) : vec3(0.34, 0.37, 0.42),
                  boxMask(p, vec2(2.0, 1.5), pixel));
