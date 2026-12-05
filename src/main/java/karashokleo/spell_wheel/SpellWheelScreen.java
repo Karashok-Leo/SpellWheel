@@ -4,6 +4,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.option.KeyBinding;
+import net.minecraft.client.render.*;
 import net.minecraft.item.ItemStack;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
@@ -85,9 +86,14 @@ public final class SpellWheelScreen extends Screen
         return (spells.size() + capacity() - 1) / capacity();
     }
 
+    private int currentPage()
+    {
+        return Math.min(page, pages() - 1);
+    }
+
     private int first()
     {
-        return Math.min(page, pages() - 1) * capacity();
+        return currentPage() * capacity();
     }
 
     private SpellWheelLayout.Ring[] rings()
@@ -128,7 +134,7 @@ public final class SpellWheelScreen extends Screen
         int count = lastRing.first() + lastRing.count();
         faceMotion.update(count, chosen, hover, slotData, dx, dy, motionPhase, elapsed);
         float faceScale = equippedScale(rings, chosen, slotData, slotLift, motionPhase, faceMotion);
-        SpellWheelMaterial.draw(context, width, height, rings, hover, dialAngle, gazeX, gazeY, accent, Math.min(page, pageCount - 1), pageCount, slotData, chosen, slotLift, motionPhase, faceScale, faceMotion.transforms);
+        SpellWheelMaterial.draw(context, width, height, rings, hover, dialAngle, gazeX, gazeY, accent, currentPage(), pageCount, slotData, chosen, slotLift, motionPhase, faceScale, faceMotion.transforms);
 
         for (int index = 0; index < count; index++)
         {
@@ -266,10 +272,13 @@ public final class SpellWheelScreen extends Screen
 
     private void drawSlotContents(DrawContext context, SpellHotbar.Slot slot, float delta)
     {
+        if (client == null || client.player == null)
+        {
+            return;
+        }
         var id = slot.spell().id();
         var itemUse = slot.spell().spell().item_use;
-        var stack = itemUse != null && itemUse.shows_item_as_icon && client.player != null
-            ? SpellHotbar.expectedUseStack(client.player) : ItemStack.EMPTY;
+        var stack = itemUse != null && itemUse.shows_item_as_icon ? SpellHotbar.expectedUseStack(client.player) : ItemStack.EMPTY;
         if (stack.isEmpty())
         {
             context.drawTexture(SpellRender.iconTexture(id), -8, -8, 0, 0, 16, 16, 16, 16);
@@ -279,8 +288,33 @@ public final class SpellWheelScreen extends Screen
         }
         if (client.player instanceof SpellCasterClient caster)
         {
-            SpellWheelCooldown.draw(context, caster.getCooldownManager().getCooldownProgress(id, delta), -8, -8);
+            drawCooldown(context, caster.getCooldownManager().getCooldownProgress(id, delta), -8, -8);
         }
+    }
+
+    private static void drawCooldown(DrawContext context, float fraction, int x, int y)
+    {
+        int rows = Math.min(16, Math.round(Math.min(1f, fraction) * 16));
+        if (rows <= 0)
+        {
+            return;
+        }
+        context.draw();
+        RenderSystem.disableDepthTest();
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.setShader(GameRenderer::getPositionColorProgram);
+        var matrix = context.getMatrices().peek().getPositionMatrix();
+        var buffer = Tessellator.getInstance().getBuffer();
+        float top = y + 16 - rows;
+        float bottom = y + 16;
+        buffer.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
+        buffer.vertex(matrix, x, top, 0).color(18, 23, 36, 170).next();
+        buffer.vertex(matrix, x, bottom, 0).color(18, 23, 36, 170).next();
+        buffer.vertex(matrix, x + 16, bottom, 0).color(18, 23, 36, 170).next();
+        buffer.vertex(matrix, x + 16, top, 0).color(18, 23, 36, 170).next();
+        BufferRenderer.drawWithGlobalProgram(buffer.end());
+        RenderSystem.enableDepthTest();
     }
 
     @Override
@@ -344,7 +378,7 @@ public final class SpellWheelScreen extends Screen
     {
         if (amount != 0 && pages() > 1)
         {
-            page = Math.floorMod(Math.min(page, pages() - 1) + (amount < 0 ? 1 : -1), pages());
+            page = Math.floorMod(currentPage() + (amount < 0 ? 1 : -1), pages());
             resetSlotMotion();
         }
         return true;

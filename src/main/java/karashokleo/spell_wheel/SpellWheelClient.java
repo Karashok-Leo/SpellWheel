@@ -36,14 +36,12 @@ public final class SpellWheelClient implements ClientModInitializer
     private static boolean enabled = true;
     private static boolean wheelHeld;
     private static boolean toggleHeld;
-    private static boolean forwardWheelToPlayerList;
 
     @Override
     public void onInitializeClient()
     {
         SpellWheelMaterial.register();
-        SpellWheelCooldown.register();
-        wheel = register("open_wheel", GLFW.GLFW_KEY_TAB);
+        wheel = register("open_wheel", GLFW.GLFW_KEY_V);
         toggle = register("toggle", GLFW.GLFW_KEY_SEMICOLON);
         ClientTickEvents.START_CLIENT_TICK.register(SpellWheelClient::startTick);
         ClientTickEvents.END_CLIENT_TICK.register(SpellWheelClient::endTick);
@@ -72,34 +70,17 @@ public final class SpellWheelClient implements ClientModInitializer
     private static boolean pollWheel(MinecraftClient client)
     {
         boolean pressed = consumePresses(wheel);
-        var playerList = client.options.playerListKey;
-        boolean held = wheel.isPressed();
-        if (!wheel.isUnbound() && wheel.equals(playerList))
-        {
-            // Minecraft dispatches a shared binding to only one of its owners.
-            if (consumePresses(playerList))
-            {
-                forwardWheelToPlayerList = false;
-                pressed = true;
-            } else if (pressed)
-            {
-                forwardWheelToPlayerList = true;
-            }
-            if (forwardWheelToPlayerList)
-            {
-                playerList.setPressed(held);
-            } else
-            {
-                held = playerList.isPressed();
-            }
-        }
-        boolean open = pressed && held && !wheelHeld;
-        // Opening a screen clears the gameplay bindings even while the key is held.
+        boolean open = pressed && wheel.isPressed() && !wheelHeld;
         if (!(client.currentScreen instanceof SpellWheelScreen))
         {
-            wheelHeld = held || wheelHeld && stillHeldAfterScreen(client, wheel);
+            wheelHeld = isHeld(client, wheel, wheelHeld);
         }
         return open;
+    }
+
+    private static boolean isHeld(MinecraftClient client, KeyBinding binding, boolean wasHeld)
+    {
+        return binding.isPressed() || wasHeld && stillHeldAfterScreen(client, binding);
     }
 
     public static void releaseWheel()
@@ -130,7 +111,7 @@ public final class SpellWheelClient implements ClientModInitializer
             selected = null;
         }
         boolean toggled = consumePresses(toggle) && !toggleHeld;
-        toggleHeld = toggle.isPressed() || toggleHeld && stillHeldAfterScreen(client, toggle);
+        toggleHeld = isHeld(client, toggle, toggleHeld);
         if (toggled && client.currentScreen == null)
         {
             toggleMode(client);
@@ -149,11 +130,9 @@ public final class SpellWheelClient implements ClientModInitializer
             screen.close();
             toggleHeld = true;
         }
-        if (client.player != null)
-        {
-            ((SpellCasterClient) client.player).cancelSpellCast();
-            client.player.sendMessage(Text.translatable(enabled ? "spell_wheel.enabled" : "spell_wheel.disabled"), true);
-        }
+        assert client.player != null;
+        ((SpellCasterClient) client.player).cancelSpellCast();
+        client.player.sendMessage(Text.translatable(enabled ? "spell_wheel.enabled" : "spell_wheel.disabled"), true);
     }
 
     private static void endTick(MinecraftClient client)

@@ -79,15 +79,14 @@ public final class SpellHud
         int center = layout.centerX() + dx;
         int top = layout.top() + dy;
         var label = selected == null ? null : SpellWheelClient.spellName(selected);
-        int halfWidth = layout.width() / 2;
-        int hitTop = wheelMode ? top : top - 10;
-        int hitBottom = layout.bottomRowY() + dy + SpellHudLayout.ROW_HEIGHT;
+        int framePad = label != null ? 1 : 0;
+        int halfWidth = layout.width() / 2 + framePad;
         if (label != null)
         {
-            halfWidth = Math.max(halfWidth + 1, (Math.min(client.textRenderer.getWidth(label), layout.labelWidth()) + 1) / 2);
-            hitTop = top - 11;
-            hitBottom++; // The selected slot's frame extends one pixel below its row.
+            halfWidth = Math.max(halfWidth, (Math.min(client.textRenderer.getWidth(label), layout.labelWidth()) + 1) / 2);
         }
+        int hitTop = label != null ? top - 11 : wheelMode ? top : top - 10;
+        int hitBottom = layout.bottomRowY() + dy + SpellHudLayout.ROW_HEIGHT + framePad;
         SpellHotBarWidget.lastRendered = new Rect(new Vec2f(center - halfWidth, hitTop), new Vec2f(center + halfWidth, hitBottom));
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
