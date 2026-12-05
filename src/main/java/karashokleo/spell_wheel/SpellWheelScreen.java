@@ -361,7 +361,7 @@ public final class SpellWheelScreen extends Screen
         {
             return;
         }
-        int index = SpellWheelLayout.hit(rings(), x - (double) width / 2, y - (double) height / 2);
+        int index = SpellWheelLayout.hit(rings(), x - width / 2, y - height / 2);
         if (index >= 0 && client.isWindowFocused())
         {
             SpellWheelClient.select(client, spells.get(first() + index).spell().id());

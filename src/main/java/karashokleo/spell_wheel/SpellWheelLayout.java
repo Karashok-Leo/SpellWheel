@@ -71,7 +71,9 @@ public final class SpellWheelLayout
             if (radius < ring.outer() || i == rings.length - 1)
             {
                 double relative = (Math.atan2(y, x) - TOP + ring.step() / 2.0 + TAU) % TAU;
-                return ring.first() + (int) (relative / ring.step());
+                // A value just below TAU can round up to count when divided by the sector angle.
+                int sector = Math.min((int) (relative / ring.step()), ring.count() - 1);
+                return ring.first() + sector;
             }
         }
         return -1;
