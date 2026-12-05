@@ -1,9 +1,7 @@
 package karashokleo.spell_wheel.mixin;
 
 import karashokleo.spell_wheel.SpellHud;
-import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
-import net.spell_engine.client.gui.HudConfigScreen;
 import net.spell_engine.client.gui.HudRenderHelper.SpellHotBarWidget;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -21,10 +19,6 @@ public abstract class SpellHudMixin
     )
     private static void spellWheel$wrapBar(DrawContext context, int screenWidth, int screenHeight, SpellHotBarWidget.ViewModel viewModel, CallbackInfo ci)
     {
-        if (MinecraftClient.getInstance().currentScreen instanceof HudConfigScreen)
-        {
-            return;
-        }
         SpellHud.render(context, screenWidth, screenHeight, viewModel);
         ci.cancel();
     }

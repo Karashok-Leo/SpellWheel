@@ -8,18 +8,24 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Arm;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.Vec2f;
+import net.spell_engine.client.SpellEngineClient;
 import net.spell_engine.client.gui.Drawable;
+import net.spell_engine.client.gui.HudConfigScreen;
+import net.spell_engine.client.gui.HudElement;
 import net.spell_engine.client.gui.HudKeyVisuals;
 import net.spell_engine.client.gui.HudRenderHelper.SpellHotBarWidget;
 import net.spell_engine.client.gui.HudRenderHelper.SpellHotBarWidget.KeyBindingViewModel;
 import net.spell_engine.client.input.SpellHotbar;
 import net.spell_engine.client.util.Rect;
+import net.spell_engine.config.HudConfig;
 
 import java.util.ArrayList;
+import java.util.List;
 
 public final class SpellHud
 {
     private static final Identifier WIDGETS = new Identifier("textures/gui/widgets.png");
+    private static final HudElement DEFAULT_HOTBAR = HudConfig.defaultHotBar();
 
     private SpellHud()
     {
@@ -30,19 +36,22 @@ public final class SpellHud
         var client = MinecraftClient.getInstance();
         var player = client.player;
         var spells = model.spells();
-        if (spells.isEmpty())
-        {
-            SpellHotBarWidget.lastRendered = null;
-            return;
-        }
-
-        var slots = SpellHotbar.INSTANCE.slots;
+        var slots = player == null ? List.<SpellHotbar.Slot>of() : SpellHotbar.INSTANCE.slots;
         boolean wheelMode = SpellWheelClient.enabled();
         var selected = wheelMode ? SpellWheelClient.selectedSlot(player) : null;
         var visible = new ArrayList<Integer>(spells.size());
         for (int i = 0; i < spells.size(); i++)
         {
             if (!wheelMode || i >= slots.size() || SpellWheelClient.selectable(slots.get(i)))
+            {
+                visible.add(i);
+            }
+        }
+        if (visible.isEmpty() && client.currentScreen instanceof HudConfigScreen)
+        {
+            // Keep the bar draggable when the only equipped action is hidden in wheel mode.
+            spells = SpellHotBarWidget.ViewModel.mock().spells();
+            for (int i = 0; i < spells.size(); i++)
             {
                 visible.add(i);
             }
@@ -55,9 +64,33 @@ public final class SpellHud
 
         var layout = SpellHudLayout.create(width, height, visible.size(), player != null
             && player.getMainArm() == Arm.RIGHT && !player.getOffHandStack().isEmpty(), wheelMode);
-        int x0 = layout.left();
-        SpellHotBarWidget.lastRendered = new Rect(new Vec2f(x0, layout.top() - (wheelMode ? 0 : 10)),
-            new Vec2f(x0 + layout.width(), layout.bottomRowY() + SpellHudLayout.ROW_HEIGHT));
+        var hotbar = SpellEngineClient.hudConfig.value.hotbar;
+        int dx, dy;
+        if (hotbar.origin == DEFAULT_HOTBAR.origin)
+        {
+            // The default anchor follows the side of the vanilla hotbar. Dragging adds to that position.
+            dx = Math.round(hotbar.offset.x - DEFAULT_HOTBAR.offset.x);
+            dy = Math.round(hotbar.offset.y - DEFAULT_HOTBAR.offset.y);
+        } else
+        {
+            var anchor = hotbar.origin.getPoint(width, height);
+            dx = Math.round(anchor.x + hotbar.offset.x) - layout.centerX();
+            dy = Math.round(anchor.y + hotbar.offset.y - (layout.top() + layout.bottomRowY() + SpellHudLayout.ROW_HEIGHT) / 2f);
+        }
+        int center = layout.centerX() + dx;
+        int top = layout.top() + dy;
+        var label = selected == null ? null : SpellWheelClient.spellName(selected);
+        int halfWidth = layout.width() / 2;
+        int hitTop = wheelMode ? top : top - 10;
+        int hitBottom = layout.bottomRowY() + dy + SpellHudLayout.ROW_HEIGHT;
+        if (label != null)
+        {
+            halfWidth = Math.max(halfWidth + 1, (Math.min(client.textRenderer.getWidth(label), layout.labelWidth()) + 1) / 2);
+            hitTop = top - 11;
+            hitBottom++; // The selected slot's frame extends one pixel below its row.
+        }
+        SpellHotBarWidget.lastRendered = new Rect(new Vec2f(center - halfWidth, hitTop),
+            new Vec2f(center + halfWidth, hitBottom));
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         context.setShaderColor(1, 1, 1, 1);
@@ -65,8 +98,8 @@ public final class SpellHud
         int next = 0;
         for (int row = 0; row < layout.rows(); row++)
         {
-            int x = layout.rowX(row);
-            int y = layout.rowY(row);
+            int x = layout.rowX(row) + dx;
+            int y = layout.rowY(row) + dy;
             int count = layout.slots(row);
             drawRow(context, x, y, count);
             for (int slot = 0; slot < count; slot++, x += SpellHudLayout.CELL)
@@ -92,10 +125,10 @@ public final class SpellHud
             }
         }
 
-        if (selected != null)
+        if (label != null)
         {
-            centerLabel(context, client.textRenderer, SpellWheelClient.spellName(selected), layout.centerX(),
-                layout.top() - 11, layout.labelWidth(), SpellWheelClient.schoolColor(selected));
+            centerLabel(context, client.textRenderer, label, center,
+                top - 11, layout.labelWidth(), SpellWheelClient.schoolColor(selected));
         }
         context.setShaderColor(1, 1, 1, 1);
         RenderSystem.disableBlend();
