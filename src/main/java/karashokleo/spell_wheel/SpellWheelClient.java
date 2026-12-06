@@ -4,6 +4,7 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+import net.fabricmc.fabric.api.event.Event;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.option.GameOptions;
@@ -21,6 +22,7 @@ import java.util.List;
 
 public final class SpellWheelClient implements ClientModInitializer
 {
+    private static final SpellWheelOverlay OVERLAY = new SpellWheelOverlay();
     private static final Identifier OFFHAND_ACTION = new Identifier("spell_engine", "use_offhand_item");
     private static final WrappedKeybinding USE_BINDING = new WrappedKeybinding(null, WrappedKeybinding.VanillaAlternative.USE_KEY)
     {
@@ -34,7 +36,6 @@ public final class SpellWheelClient implements ClientModInitializer
     private static ClientPlayerEntity owner;
     private static Identifier selected;
     private static boolean wheelHeld;
-    private static final SpellWheelOverlay OVERLAY = new SpellWheelOverlay();
 
     @Override
     public void onInitializeClient()
@@ -42,7 +43,19 @@ public final class SpellWheelClient implements ClientModInitializer
         SpellWheelConfig.load();
         SpellWheelMaterial.register();
         SpellWheelFade.register();
-        HudRenderCallback.EVENT.register((context, delta) ->
+        registerOverlay();
+        wheel = register("open_wheel", GLFW.GLFW_KEY_V);
+        SpellWheelCommands.register();
+        ClientTickEvents.START_CLIENT_TICK.register(SpellWheelClient::startTick);
+        ClientTickEvents.END_CLIENT_TICK.register(SpellWheelClient::endTick);
+    }
+
+    private static void registerOverlay()
+    {
+        // Spell Engine draws the spell bar in the default phase, beneath the translucent wheel panels.
+        var wheelPhase = new Identifier("spell_wheel", "wheel_overlay");
+        HudRenderCallback.EVENT.addPhaseOrdering(Event.DEFAULT_PHASE, wheelPhase);
+        HudRenderCallback.EVENT.register(wheelPhase, (context, delta) ->
         {
             var client = MinecraftClient.getInstance();
             if (!SpellWheelConfig.enabled() || !canPlay(client) || (client.currentScreen != null && !(client.currentScreen instanceof SpellWheelScreen)))
@@ -52,10 +65,6 @@ public final class SpellWheelClient implements ClientModInitializer
             }
             OVERLAY.render(context, client, delta);
         });
-        wheel = register("open_wheel", GLFW.GLFW_KEY_V);
-        SpellWheelCommands.register();
-        ClientTickEvents.START_CLIENT_TICK.register(SpellWheelClient::startTick);
-        ClientTickEvents.END_CLIENT_TICK.register(SpellWheelClient::endTick);
     }
 
     private static KeyBinding register(String name, int key)
