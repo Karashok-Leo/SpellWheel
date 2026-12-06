@@ -3,6 +3,7 @@
   "id": "spell_wheel",
   "version": "${version}",
   "name": "Spell Wheel",
+  "icon": "assets/spell_wheel/icon.png",
   "description": "Toggleable Spell Engine radial casting and a compact vanilla-style spell bar.",
   "authors": [
     "Karashok-Leo"
