@@ -4,5 +4,9 @@
   "key.spell_wheel.toggle": "切换轮盘施法模式",
   "spell_wheel.title": "法术轮盘",
   "spell_wheel.enabled": "轮盘施法已开启",
-  "spell_wheel.disabled": "轮盘施法已关闭"
+  "spell_wheel.disabled": "轮盘施法已关闭",
+  "spell_wheel.selected": "已选",
+  "spell_wheel.hint.select": "松开选定",
+  "spell_wheel.hint.scroll": "滚轮",
+  "spell_wheel.hint.page": "翻页"
 }

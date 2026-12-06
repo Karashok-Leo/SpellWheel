@@ -4,5 +4,9 @@
   "key.spell_wheel.toggle": "Toggle spell wheel casting",
   "spell_wheel.title": "Spell Wheel",
   "spell_wheel.enabled": "Spell wheel casting: on",
-  "spell_wheel.disabled": "Spell wheel casting: off"
+  "spell_wheel.disabled": "Spell wheel casting: off",
+  "spell_wheel.selected": "Selected",
+  "spell_wheel.hint.select": "Release to select",
+  "spell_wheel.hint.scroll": "Scroll",
+  "spell_wheel.hint.page": "Turn page"
 }

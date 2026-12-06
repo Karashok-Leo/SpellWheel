@@ -148,14 +148,22 @@ public final class SpellWheelScreen extends Screen
             drawSlot(context, first, chosen, cx, cy, faceScale, delta);
         }
 
-        if (hover >= 0)
-        {
-            var slot = spells.get(first + hover);
-            var label = SpellWheelClient.spellName(slot);
-            int y = Math.max(1, cy - (int) Math.ceil(rim) - (int) SpellWheelLayout.POINTER_MARGIN - textRenderer.fontHeight);
-            SpellHud.centerLabel(context, textRenderer, label, cx, y, width - 18, SpellWheelClient.schoolColor(slot));
-        }
+        var selectedSlot = chosen >= 0 ? spells.get(first + chosen) : selectedSlot();
+        var inspectedSlot = hover >= 0 ? spells.get(first + hover) : selectedSlot;
+        SpellWheelPanels.draw(context, client, textRenderer, width, height, rim, inspectedSlot, selectedSlot, trigger, pageCount);
         RenderSystem.disableBlend();
+    }
+
+    private SpellHotbar.Slot selectedSlot()
+    {
+        for (var slot : spells)
+        {
+            if (slot.spell().id().equals(selection))
+            {
+                return slot;
+            }
+        }
+        return null;
     }
 
     private void updateGaze(float x, float y)
