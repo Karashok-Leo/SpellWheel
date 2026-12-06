@@ -98,7 +98,7 @@ public final class SpellWheelScreen extends Screen
 
     private void choose(double x, double y)
     {
-        SpellWheelClient.releaseWheel();
+        SpellWheelInput.releaseWheel();
         if (client == null)
         {
             return;

@@ -1,6 +1,6 @@
 package karashokleo.spell_wheel.mixin;
 
-import karashokleo.spell_wheel.SpellWheelClient;
+import karashokleo.spell_wheel.SpellWheelInput;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.option.GameOptions;
 import net.spell_engine.client.input.SpellHotbar;
@@ -19,6 +19,6 @@ public abstract class SpellInputMixin
     )
     private void spellWheel$bindSelection(ClientPlayerEntity player, GameOptions options, CallbackInfoReturnable<Boolean> cir)
     {
-        SpellWheelClient.bindSelection((SpellHotbar) (Object) this, player);
+        SpellWheelInput.bindSelection((SpellHotbar) (Object) this, player);
     }
 }

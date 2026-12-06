@@ -1,6 +1,6 @@
 {
   "category.spell_wheel": "Spell Wheel",
-  "key.spell_wheel.open_wheel": "Hold to open spell wheel",
+  "key.spell_wheel.open_wheel": "Open spell wheel",
   "spell_wheel.title": "Spell Wheel",
   "spell_wheel.enabled": "Spell wheel casting: on",
   "spell_wheel.disabled": "Spell wheel casting: off",
