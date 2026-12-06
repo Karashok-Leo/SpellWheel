@@ -72,9 +72,16 @@ public final class SpellWheelOverlay
 
     public void close()
     {
-        if (active)
+        if (!active)
+        {
+            return;
+        }
+        if (SpellWheelConfig.wheelTransition())
         {
             transition.close(Util.getMeasuringTimeMs());
+        } else
+        {
+            clear();
         }
     }
 
@@ -182,7 +189,8 @@ public final class SpellWheelOverlay
         cards.update(parallaxMouseX, parallaxMouseY, hover, cursorX, cursorY, phase, elapsed);
         pagination.update(now);
         sampleTurn(now);
-        float reveal = transition.revealMs(now), close = transition.closeMs(now);
+        float reveal = SpellWheelConfig.wheelTransition() ? transition.revealMs(now) : SpellWheelTransition.OPEN_MS;
+        float close = SpellWheelConfig.wheelTransition() ? transition.closeMs(now) : 0f;
         float visibility = SpellWheelTransition.cardVisibility(reveal, close);
         boolean separateFaces = turnTime >= 0 || visibility < 1f;
         drawMaterial(context, cards, hover, phase, reveal, close, 0f, separateFaces ? SpellWheelMaterial.BASE : SpellWheelMaterial.ALL);

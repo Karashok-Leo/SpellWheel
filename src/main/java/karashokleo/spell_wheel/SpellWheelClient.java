@@ -31,23 +31,21 @@ public final class SpellWheelClient implements ClientModInitializer
         }
     };
     private static KeyBinding wheel;
-    private static KeyBinding toggle;
     private static ClientPlayerEntity owner;
     private static Identifier selected;
-    private static boolean enabled = true;
     private static boolean wheelHeld;
-    private static boolean toggleHeld;
     private static final SpellWheelOverlay OVERLAY = new SpellWheelOverlay();
 
     @Override
     public void onInitializeClient()
     {
+        SpellWheelConfig.load();
         SpellWheelMaterial.register();
         SpellWheelFade.register();
         HudRenderCallback.EVENT.register((context, delta) ->
         {
             var client = MinecraftClient.getInstance();
-            if (!enabled || !canPlay(client) || (client.currentScreen != null && !(client.currentScreen instanceof SpellWheelScreen)))
+            if (!SpellWheelConfig.enabled() || !canPlay(client) || (client.currentScreen != null && !(client.currentScreen instanceof SpellWheelScreen)))
             {
                 OVERLAY.clear();
                 return;
@@ -55,7 +53,7 @@ public final class SpellWheelClient implements ClientModInitializer
             OVERLAY.render(context, client, delta);
         });
         wheel = register("open_wheel", GLFW.GLFW_KEY_V);
-        toggle = register("toggle", GLFW.GLFW_KEY_SEMICOLON);
+        SpellWheelCommands.register();
         ClientTickEvents.START_CLIENT_TICK.register(SpellWheelClient::startTick);
         ClientTickEvents.END_CLIENT_TICK.register(SpellWheelClient::endTick);
     }
@@ -67,7 +65,7 @@ public final class SpellWheelClient implements ClientModInitializer
 
     public static boolean enabled()
     {
-        return enabled;
+        return SpellWheelConfig.enabled();
     }
 
     private static boolean consumePresses(KeyBinding binding)
@@ -124,29 +122,23 @@ public final class SpellWheelClient implements ClientModInitializer
             selected = null;
             OVERLAY.clear();
         }
-        boolean toggled = consumePresses(toggle) && !toggleHeld;
-        toggleHeld = isHeld(client, toggle, toggleHeld);
-        if (toggled && client.currentScreen == null)
-        {
-            toggleMode(client);
-        }
     }
 
-    public static void toggleMode(MinecraftClient client)
+    public static void setEnabled(MinecraftClient client, boolean value)
     {
-        if (!canPlay(client))
+        if (SpellWheelConfig.enabled() == value)
         {
             return;
         }
-        enabled = !enabled;
-        if (client.currentScreen instanceof SpellWheelScreen screen)
+        SpellWheelConfig.setEnabled(value);
+        if (!value && client.currentScreen instanceof SpellWheelScreen screen)
         {
             screen.close();
-            toggleHeld = true;
         }
-        assert client.player != null;
-        ((SpellCasterClient) client.player).cancelSpellCast();
-        client.player.sendMessage(Text.translatable(enabled ? "spell_wheel.enabled" : "spell_wheel.disabled"), true);
+        if (client.player != null)
+        {
+            ((SpellCasterClient) client.player).cancelSpellCast();
+        }
     }
 
     private static void endTick(MinecraftClient client)
@@ -160,7 +152,7 @@ public final class SpellWheelClient implements ClientModInitializer
             }
             return;
         }
-        if (!open || !enabled || client.currentScreen != null)
+        if (!open || !SpellWheelConfig.enabled() || client.currentScreen != null)
         {
             return;
         }
@@ -171,7 +163,7 @@ public final class SpellWheelClient implements ClientModInitializer
             var slots = SpellHotbar.INSTANCE.slots.stream().filter(SpellWheelClient::selectable).toList();
             var window = client.getWindow();
             OVERLAY.open(slots, chosen.spell().id(), wheel, window.getScaledWidth(), window.getScaledHeight());
-            client.setScreen(new SpellWheelScreen(OVERLAY, wheel, toggle));
+            client.setScreen(new SpellWheelScreen(OVERLAY, wheel));
         }
     }
 
@@ -211,7 +203,7 @@ public final class SpellWheelClient implements ClientModInitializer
 
     public static void select(MinecraftClient client, Identifier id)
     {
-        if (!enabled || client.player == null || owner != client.player)
+        if (!SpellWheelConfig.enabled() || client.player == null || owner != client.player)
         {
             return;
         }
@@ -240,7 +232,7 @@ public final class SpellWheelClient implements ClientModInitializer
 
     public static void bindSelection(SpellHotbar hotbar, ClientPlayerEntity player)
     {
-        if (!enabled)
+        if (!SpellWheelConfig.enabled())
         {
             return;
         }

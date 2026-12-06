@@ -63,10 +63,18 @@ public final class SpellWheelPanels
 
         if (inspected != null)
         {
-            int leftSpace = cx - wheelClearance - sideMargin;
-            if (leftSpace >= 75)
+            if (SpellWheelConfig.showDetailsPanel())
             {
-                drawLeftPanel(context, client, font, sideMargin, cy, leftSpace, inspected, selected);
+                int leftSpace = cx - wheelClearance - sideMargin;
+                if (leftSpace >= 75)
+                {
+                    drawLeftPanel(context, client, font, sideMargin, cy, leftSpace, inspected, selected);
+                }
+            } else
+            {
+                var label = SpellWheelClient.spellName(inspected);
+                int y = Math.max(1, cy - (int) Math.ceil(wheelOuter) - (int) SpellWheelLayout.POINTER_MARGIN - font.fontHeight);
+                SpellHud.centerLabel(context, font, label, cx, y, width - 18, SpellWheelClient.schoolColor(inspected));
             }
         }
 

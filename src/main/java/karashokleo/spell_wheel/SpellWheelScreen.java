@@ -10,15 +10,13 @@ public final class SpellWheelScreen extends Screen
 {
     private final SpellWheelOverlay overlay;
     private final KeyBinding trigger;
-    private final KeyBinding toggle;
     private boolean centered;
 
-    public SpellWheelScreen(SpellWheelOverlay overlay, KeyBinding trigger, KeyBinding toggle)
+    public SpellWheelScreen(SpellWheelOverlay overlay, KeyBinding trigger)
     {
         super(Text.translatable("spell_wheel.title"));
         this.overlay = overlay;
         this.trigger = trigger;
-        this.toggle = toggle;
     }
 
     @Override
@@ -44,17 +42,6 @@ public final class SpellWheelScreen extends Screen
     }
 
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers)
-    {
-        if (client != null && toggle.matchesKey(keyCode, scanCode))
-        {
-            SpellWheelClient.toggleMode(client);
-            return true;
-        }
-        return super.keyPressed(keyCode, scanCode, modifiers);
-    }
-
-    @Override
     public boolean keyReleased(int keyCode, int scanCode, int modifiers)
     {
         if (client == null)
@@ -73,10 +60,7 @@ public final class SpellWheelScreen extends Screen
     @Override
     public boolean mouseClicked(double x, double y, int button)
     {
-        if (client != null && toggle.matchesMouse(button))
-        {
-            SpellWheelClient.toggleMode(client);
-        } else if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT && !trigger.matchesMouse(button))
+        if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT && !trigger.matchesMouse(button))
         {
             close();
         }
