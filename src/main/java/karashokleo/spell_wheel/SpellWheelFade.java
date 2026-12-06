@@ -17,12 +17,15 @@ public final class SpellWheelFade
     private static int colorBuffer, colorTexture, depthBuffer, depthStorage, vertexArray;
     private static int width, height, colorFormat, depthFormat, samples;
 
-    private SpellWheelFade() {}
+    private SpellWheelFade()
+    {
+    }
 
     public static void register()
     {
         CoreShaderRegistrationCallback.EVENT.register(registry -> registry.register(
-            new Identifier("spell_wheel", "wheel_fade"), VertexFormats.POSITION, program -> {
+            new Identifier("spell_wheel", "wheel_fade"), VertexFormats.POSITION, program ->
+            {
                 composite = program;
                 sampler = glGetUniformLocation(program.getGlRef(), "Previous");
                 origin = glGetUniformLocation(program.getGlRef(), "Origin");
@@ -32,7 +35,10 @@ public final class SpellWheelFade
 
     public static void draw(DrawContext context, float alpha, Runnable draw)
     {
-        if (!(alpha > 0)) return;
+        if (!(alpha > 0))
+        {
+            return;
+        }
         if (alpha >= 1 || composite == null)
         {
             draw.run();
@@ -45,7 +51,10 @@ public final class SpellWheelFade
         int[] viewport = new int[4];
         glGetIntegerv(GL_VIEWPORT, viewport);
         int x = viewport[0], y = viewport[1], w = viewport[2], h = viewport[3];
-        if (w <= 0 || h <= 0) return;
+        if (w <= 0 || h <= 0)
+        {
+            return;
+        }
 
         int colorAttachment = target == 0 ? GL_BACK_LEFT : glGetInteger(GL_DRAW_BUFFER0);
         int depthAttachment = target == 0 ? GL_DEPTH : GL_DEPTH_ATTACHMENT;
@@ -55,7 +64,10 @@ public final class SpellWheelFade
         boolean scissor = glIsEnabled(GL_SCISSOR_TEST);
         try
         {
-            if (scissor) glDisable(GL_SCISSOR_TEST);
+            if (scissor)
+            {
+                glDisable(GL_SCISSOR_TEST);
+            }
             ensureSize(w, h, storage, depth, sampleCount);
             glBindFramebuffer(GL_READ_FRAMEBUFFER, target);
             int originalReadBuffer = glGetInteger(GL_READ_BUFFER);
@@ -70,14 +82,20 @@ public final class SpellWheelFade
             }
             glBindFramebuffer(GL_READ_FRAMEBUFFER, reader);
             glBindFramebuffer(GL_DRAW_FRAMEBUFFER, target);
-            if (scissor) glEnable(GL_SCISSOR_TEST);
+            if (scissor)
+            {
+                glEnable(GL_SCISSOR_TEST);
+            }
 
             draw.run();
             flush(context);
 
             glBindFramebuffer(GL_DRAW_FRAMEBUFFER, target);
             RenderSystem.viewport(x, y, w, h);
-            if (scissor) glDisable(GL_SCISSOR_TEST);
+            if (scissor)
+            {
+                glDisable(GL_SCISSOR_TEST);
+            }
             if (depth != 0)
             {
                 glBindFramebuffer(GL_READ_FRAMEBUFFER, depthBuffer);
@@ -86,7 +104,10 @@ public final class SpellWheelFade
             composite(x, y, alpha);
         } finally
         {
-            if (scissor) glEnable(GL_SCISSOR_TEST);
+            if (scissor)
+            {
+                glEnable(GL_SCISSOR_TEST);
+            }
             glBindFramebuffer(GL_READ_FRAMEBUFFER, reader);
             glBindFramebuffer(GL_DRAW_FRAMEBUFFER, target);
         }
@@ -96,13 +117,18 @@ public final class SpellWheelFade
     {
         boolean depth = glIsEnabled(GL_DEPTH_TEST);
         context.draw();
-        if (!depth) RenderSystem.disableDepthTest();
+        if (!depth)
+        {
+            RenderSystem.disableDepthTest();
+        }
     }
 
     private static int colorStorage(int attachment)
     {
         if (glIsEnabled(GL_FRAMEBUFFER_SRGB) && glGetFramebufferAttachmentParameteri(GL_DRAW_FRAMEBUFFER, attachment, GL_FRAMEBUFFER_ATTACHMENT_COLOR_ENCODING) == GL_SRGB)
+        {
             return GL_SRGB8_ALPHA8;
+        }
         int type = glGetFramebufferAttachmentParameteri(GL_DRAW_FRAMEBUFFER, attachment, GL_FRAMEBUFFER_ATTACHMENT_COMPONENT_TYPE);
         int bits = glGetFramebufferAttachmentParameteri(GL_DRAW_FRAMEBUFFER, attachment, GL_FRAMEBUFFER_ATTACHMENT_RED_SIZE);
         return type == GL_FLOAT || bits > 8 ? GL_RGBA16F : GL_RGBA8;
@@ -111,16 +137,24 @@ public final class SpellWheelFade
     private static int depthStorage(int attachment)
     {
         if (glGetFramebufferAttachmentParameteri(GL_DRAW_FRAMEBUFFER, attachment, GL_FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE) == GL_NONE)
+        {
             return 0;
+        }
         int stencil = glGetFramebufferAttachmentParameteri(GL_DRAW_FRAMEBUFFER, attachment, GL_FRAMEBUFFER_ATTACHMENT_STENCIL_SIZE);
         int type = glGetFramebufferAttachmentParameteri(GL_DRAW_FRAMEBUFFER, attachment, GL_FRAMEBUFFER_ATTACHMENT_COMPONENT_TYPE);
-        if (stencil > 0) return type == GL_FLOAT ? GL_DEPTH32F_STENCIL8 : GL_DEPTH24_STENCIL8;
+        if (stencil > 0)
+        {
+            return type == GL_FLOAT ? GL_DEPTH32F_STENCIL8 : GL_DEPTH24_STENCIL8;
+        }
         return type == GL_FLOAT ? GL_DEPTH_COMPONENT32F : GL_DEPTH_COMPONENT24;
     }
 
     private static void ensureSize(int w, int h, int color, int depth, int sampleCount)
     {
-        if (w == width && h == height && color == colorFormat && depth == depthFormat && sampleCount == samples) return;
+        if (w == width && h == height && color == colorFormat && depth == depthFormat && sampleCount == samples)
+        {
+            return;
+        }
         int texture = glGetInteger(GL_TEXTURE_BINDING_2D);
         int renderbuffer = glGetInteger(GL_RENDERBUFFER_BINDING);
         release();
@@ -192,8 +226,14 @@ public final class SpellWheelFade
             glActiveTexture(active);
             glBlendEquationSeparate(eqRgb, eqA);
             glBlendFuncSeparate(srcRgb, dstRgb, srcA, dstA);
-            if (!blend) glDisable(GL_BLEND);
-            if (depth) glEnable(GL_DEPTH_TEST);
+            if (!blend)
+            {
+                glDisable(GL_BLEND);
+            }
+            if (depth)
+            {
+                glEnable(GL_DEPTH_TEST);
+            }
         }
     }
 

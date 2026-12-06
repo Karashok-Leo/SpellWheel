@@ -104,7 +104,10 @@ public final class SpellWheelOverlay
 
     public void scroll(double amount)
     {
-        if (!active || amount == 0 || pages() <= 1) return;
+        if (!active || amount == 0 || pages() <= 1)
+        {
+            return;
+        }
         long now = Util.getMeasuringTimeMs();
         sampleTurn(now);
         turnDirection = amount < 0 ? 1 : -1;
@@ -113,7 +116,10 @@ public final class SpellWheelOverlay
         cards = null;
         for (var layer : visiblePages)
         {
-            if (layer.index == page) cards = layer;
+            if (layer.index == page)
+            {
+                cards = layer;
+            }
         }
         if (cards == null)
         {
@@ -121,13 +127,19 @@ public final class SpellWheelOverlay
             cards.enterFrom(turnDirection);
             visiblePages.add(cards);
         }
-        for (var layer : visiblePages) layer.startTurn();
+        for (var layer : visiblePages)
+        {
+            layer.startTurn();
+        }
         turnTime = now;
     }
 
     public void render(DrawContext context, MinecraftClient client, float delta)
     {
-        if (!active) return;
+        if (!active)
+        {
+            return;
+        }
         long now = Util.getMeasuringTimeMs();
         if (transition.finished(now))
         {
@@ -140,7 +152,10 @@ public final class SpellWheelOverlay
         {
             rebuildLayout(scaledWidth, scaledHeight);
         }
-        if (cards == null) return;
+        if (cards == null)
+        {
+            return;
+        }
 
         if (client.currentScreen instanceof SpellWheelScreen)
         {
@@ -157,7 +172,10 @@ public final class SpellWheelOverlay
     private void renderContents(DrawContext context, MinecraftClient client, long now, float delta)
     {
         int hover = SpellWheelLayout.hit(cards.ring, cursorX, cursorY);
-        if (Math.hypot(cursorX, cursorY) >= 3) dialAngle = Math.atan2(cursorY, cursorX);
+        if (Math.hypot(cursorX, cursorY) >= 3)
+        {
+            dialAngle = Math.atan2(cursorY, cursorX);
+        }
         updateGaze((float) (cursorX * 4 / width), (float) (cursorY * 4 / height));
         long elapsed = updateParallax(now);
         float phase = Math.floorMod(now, 3400L) / 3400f;
@@ -170,7 +188,10 @@ public final class SpellWheelOverlay
         drawMaterial(context, cards, hover, phase, reveal, close, 0f, separateFaces ? SpellWheelMaterial.BASE : SpellWheelMaterial.ALL);
         if (separateFaces)
         {
-            for (var layer : visiblePages) drawPage(context, client, layer, phase, reveal, close, visibility, delta);
+            for (var layer : visiblePages)
+            {
+                drawPage(context, client, layer, phase, reveal, close, visibility, delta);
+            }
         } else
         {
             drawContents(context, client, cards, 1f, delta);
@@ -226,7 +247,8 @@ public final class SpellWheelOverlay
 
     private void drawPage(DrawContext context, MinecraftClient client, SpellWheelPage data, float phase, float reveal, float close, float visibility, float delta)
     {
-        SpellWheelFade.draw(context, data.opacity * visibility, () -> {
+        SpellWheelFade.draw(context, data.opacity * visibility, () ->
+        {
             drawMaterial(context, data, -1, phase, reveal, close, data.angle, SpellWheelMaterial.FACES);
             drawContents(context, client, data, visibility, delta);
         });
@@ -239,7 +261,9 @@ public final class SpellWheelOverlay
         {
             int index = order;
             if (data.chosen >= 0 && order >= data.chosen)
+            {
                 index = order == data.ring.count() - 1 ? data.chosen : order + 1;
+            }
             float x = data.slotData[4 * index], y = data.slotData[4 * index + 1];
             float retreat = 1f - 2.65f * (1f - visibility) / Math.max(1f, (float) Math.hypot(x, y));
             float cx = width / 2 + (float) ((cosine * x - sine * y) * retreat);
@@ -252,15 +276,24 @@ public final class SpellWheelOverlay
 
     private void sampleTurn(long now)
     {
-        if (turnTime < 0) return;
+        if (turnTime < 0)
+        {
+            return;
+        }
         long elapsed = now - turnTime;
         for (int i = visiblePages.size() - 1; i >= 0; i--)
         {
             var layer = visiblePages.get(i);
             layer.sampleTurn(elapsed, turnDirection, layer == cards);
-            if (layer != cards && layer.opacity < 0.002f) visiblePages.remove(i);
+            if (layer != cards && layer.opacity < 0.002f)
+            {
+                visiblePages.remove(i);
+            }
         }
-        if (elapsed >= SpellWheelPagination.TURN_DURATION_MS) turnTime = -1;
+        if (elapsed >= SpellWheelPagination.TURN_DURATION_MS)
+        {
+            turnTime = -1;
+        }
     }
 
     private SpellHotbar.Slot selectedSlot()
@@ -305,7 +338,10 @@ public final class SpellWheelOverlay
 
     private static void drawSlotContents(DrawContext context, MinecraftClient client, SpellHotbar.Slot slot, float delta)
     {
-        if (client.player == null) return;
+        if (client.player == null)
+        {
+            return;
+        }
         var id = slot.spell().id();
         var itemUse = slot.spell().spell().item_use;
         var stack = itemUse != null && itemUse.shows_item_as_icon ? SpellHotbar.expectedUseStack(client.player) : ItemStack.EMPTY;

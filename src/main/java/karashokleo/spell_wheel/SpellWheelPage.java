@@ -29,7 +29,10 @@ public final class SpellWheelPage
         for (int i = 0; i < spells.size(); i++)
         {
             var slot = spells.get(i);
-            if (slot.spell().id().equals(selection)) selected = i;
+            if (slot.spell().id().equals(selection))
+            {
+                selected = i;
+            }
             slotData[4 * i + 3] = SpellWheelClient.schoolColor(slot);
         }
         chosen = selected;

@@ -20,7 +20,10 @@ public final class SpellWheelPagination
         pageCount = count;
         windowStart = targetWindow();
         Arrays.fill(lifts, 0f);
-        if (page >= 0 && page < count) lifts[page - (int) windowStart] = 1f;
+        if (page >= 0 && page < count)
+        {
+            lifts[page - (int) windowStart] = 1f;
+        }
         turnTime = -1;
     }
 
@@ -31,12 +34,18 @@ public final class SpellWheelPagination
             reset(next, count);
             return;
         }
-        if (page == next) return;
+        if (page == next)
+        {
+            return;
+        }
         update(now);
         System.arraycopy(lifts, 0, startLifts, 0, MAX_VISIBLE);
         boolean wrapped = Math.abs(next - page) > 1;
         page = next;
-        if (wrapped) windowStart = targetWindow();
+        if (wrapped)
+        {
+            windowStart = targetWindow();
+        }
         startFirst = Math.round(windowStart);
         startWindow = windowStart;
         turnTime = now;
@@ -44,7 +53,10 @@ public final class SpellWheelPagination
 
     public void update(long now)
     {
-        if (turnTime < 0) return;
+        if (turnTime < 0)
+        {
+            return;
+        }
         float t = Math.min(1f, Math.max(0f, (now - turnTime) / (float) TURN_DURATION_MS));
         t *= t * (3f - 2f * t);
         windowStart = startWindow + (targetWindow() - startWindow) * t;
@@ -56,7 +68,10 @@ public final class SpellWheelPagination
             float to = first + i == page ? 1f : 0f;
             lifts[i] = from + (to - from) * t;
         }
-        if (t >= 1f) turnTime = -1;
+        if (t >= 1f)
+        {
+            turnTime = -1;
+        }
     }
 
     private int targetWindow()

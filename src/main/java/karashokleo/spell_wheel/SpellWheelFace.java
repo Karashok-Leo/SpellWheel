@@ -35,11 +35,17 @@ public final class SpellWheelFace
                 drawLocal.run();
             } finally
             {
-                if (tilted) context.draw();
+                if (tilted)
+                {
+                    context.draw();
+                }
             }
         } finally
         {
-            if (tilted) RenderSystem.setProjectionMatrix(projection, sorting);
+            if (tilted)
+            {
+                RenderSystem.setProjectionMatrix(projection, sorting);
+            }
             matrices.pop();
         }
     }

@@ -103,7 +103,10 @@ public final class SpellWheelScreen extends Screen
     @Override
     public void close()
     {
-        if (client == null || client.currentScreen != this) return;
+        if (client == null || client.currentScreen != this)
+        {
+            return;
+        }
         overlay.syncCursor(client, width, height);
         overlay.close();
         super.close();

@@ -64,7 +64,9 @@ float cutMask(vec2 p, vec2 axis, vec2 size, bool triangle, vec2 pixel) {
 void metalRail(inout vec4 layer, float offset, float width, vec2 radial, float pixel, vec3 metal) {
     width = max(width, 0.56 * pixel);
     float mask = band(offset, width, pixel);
-    if (mask <= 0.0) return;
+    if (mask <= 0.0) {
+        return;
+    }
     float shoulder = 0.48 * width;
     float shoulderCenter = width - 0.5 * shoulder;
     float inside = band(offset + shoulderCenter, 0.5 * shoulder, pixel);
@@ -100,7 +102,9 @@ void bezelMark(inout vec4 layer, vec2 discPos, float angle, float rim, vec2 pixe
     vec2 p = localPoint(discPos, axis) - vec2(rim + 2.0, 0.0);
     bool cardinal = mod(index, 2.0) == 0.0;
     vec2 extent = cardinal ? vec2(6.0, 4.9) : vec2(4.1, 3.1);
-    if (any(greaterThan(abs(p), extent + 3.0))) return;
+    if (any(greaterThan(abs(p), extent + 3.0))) {
+        return;
+    }
 
     vec2 shadow = p - localPoint(-LIGHT * 1.25, axis);
     over(layer, INK, 0.64 * cutMask(shadow, axis, extent + 0.75, false, pixel * 1.6));
@@ -118,7 +122,9 @@ void bezelMark(inout vec4 layer, vec2 discPos, float angle, float rim, vec2 pixe
 }
 
 void dividers(inout vec4 layer, float r, float angle, float pixel, vec3 metal) {
-    if (SlotCount <= 1.0) return;
+    if (SlotCount <= 1.0) {
+        return;
+    }
     float inner = WheelRadii.x;
     float outer = WheelRadii.y;
     float stepAngle = TAU / SlotCount;
@@ -128,11 +134,15 @@ void dividers(inout vec4 layer, float r, float angle, float pixel, vec3 metal) {
 }
 
 void pointer(inout vec4 layer, vec2 pixel, vec3 metal) {
-    if (HoverSector.w <= 0.0) return;
+    if (HoverSector.w <= 0.0) {
+        return;
+    }
     float tip = WheelRadii.y + 11.2;
     vec2 size = vec2(6.7, 3.9);
     vec2 p = localPoint(wheelPos, Dial.xy) - vec2(tip, 0.0);
-    if (abs(p.y) > size.y + 2.8 || abs(p.x - size.x * 0.5) > size.x * 0.5 + 2.8) return;
+    if (abs(p.y) > size.y + 2.8 || abs(p.x - size.x * 0.5) > size.x * 0.5 + 2.8) {
+        return;
+    }
     vec2 shadow = p - localPoint(-LIGHT, Dial.xy);
     over(layer, INK, 0.70 * cutMask(shadow + vec2(1, 0), Dial.xy, size + vec2(1.5, 0.4), true, pixel * 1.4));
     over(layer, INK, cutMask(p + vec2(1.0, 0), Dial.xy, size + vec2(1.55, 0.55), true, pixel));
@@ -223,20 +233,26 @@ void sockets(inout vec4 layer, vec2 pixel, vec3 metal) {
     bool mounts = PageTurn.z != 2.0, faces = PageTurn.z != 1.0;
     for (int order = 0; order < count; order++) {
         int i = order;
-        if (equipped >= 0 && order >= equipped) i = order == count - 1 ? equipped : order + 1;
+        if (equipped >= 0 && order >= equipped) {
+            i = order == count - 1 ? equipped : order + 1;
+        }
         int base = i * 4;
         bool chosen = i == equipped;
         float lift = SlotLift[i];
         float scale = (1.0 + SlotMetrics.y * lift) * arrivalScale;
         vec2 center = vec2(SlotData[base], SlotData[base + 1]);
-        if (Transition.z < 1.0) center -= center / max(length(center), 0.001) * (2.65 * (1.0 - Transition.z));
+        if (Transition.z < 1.0) {
+            center -= center / max(length(center), 0.001) * (2.65 * (1.0 - Transition.z));
+        }
         vec2 delta = wheelPos - center;
         vec2 faceDelta = wheelPos - rotation * center;
         vec2 p = delta / scale;
         vec2 footprint = pixel / scale;
         float radius = SlotData[base + 2];
         float faceScale = chosen ? EquippedScale * arrivalScale : scale;
-        if (max(abs(delta.x), abs(delta.y)) > (radius + 5.5) * scale && max(abs(faceDelta.x), abs(faceDelta.y)) > 15.5 * faceScale + 2.0) continue;
+        if (max(abs(delta.x), abs(delta.y)) > (radius + 5.5) * scale && max(abs(faceDelta.x), abs(faceDelta.y)) > 15.5 * faceScale + 2.0) {
+            continue;
+        }
         int f = 6 * i;
         mat2 basis = mat2(FaceTransform[f], FaceTransform[f+2], FaceTransform[f+1], FaceTransform[f+3]);
         vec2 perspective = vec2(FaceTransform[f+4], FaceTransform[f+5]);
@@ -293,7 +309,9 @@ void sockets(inout vec4 layer, vec2 pixel, vec3 metal) {
             over(layer, backing, backingMask);
         }
 
-        if (!faces) continue;
+        if (!faces) {
+            continue;
+        }
         if (chosen) {
             float cardHeight = 1.0 - 0.18 * cos(TAU * MotionPhase);
             vec2 cast = facePoint(faceDelta + LIGHT * (cardHeight * arrivalScale), inverseBasis, perspective);
@@ -330,8 +348,11 @@ float pageHull(vec2 p, out int side) {
     vec2 q = abs(p);
     float end = q.x + q.y * (1.0 - shoulder.x) / shoulder.y;
     float flank = q.y + q.x * (1.0 - shoulder.y) / shoulder.x;
-    if (top) side = left ? (end > flank ? 0 : 1) : (end > flank ? 3 : 2);
-    else side = left ? (end > flank ? 7 : 6) : (end > flank ? 4 : 5);
+    if (top) {
+        side = left ? (end > flank ? 0 : 1) : (end > flank ? 3 : 2);
+    } else {
+        side = left ? (end > flank ? 7 : 6) : (end > flank ? 4 : 5);
+    }
     return max(end, flank);
 }
 
@@ -345,14 +366,26 @@ int pageGemFacet(vec2 p) {
     vec2 a = p.x < l.x ? vec2(-0.74, 0.0) : (p.x < r.x ? l : r);
     vec2 b = p.x < l.x ? l : (p.x < r.x ? r : vec2(0.74, 0.0));
     if (pageSide(a, b, p) < 0.0) {
-        if (pageSide(l, vec2(-0.49*0.74, -0.72*0.72), p) < 0.0) return 0;
-        if (pageSide(r, vec2(0.0, -0.72), p) < 0.0) return 1;
-        if (pageSide(r, vec2(0.50*0.74, -0.72*0.72), p) < 0.0) return 2;
+        if (pageSide(l, vec2(-0.49*0.74, -0.72*0.72), p) < 0.0) {
+            return 0;
+        }
+        if (pageSide(r, vec2(0.0, -0.72), p) < 0.0) {
+            return 1;
+        }
+        if (pageSide(r, vec2(0.50*0.74, -0.72*0.72), p) < 0.0) {
+            return 2;
+        }
         return 3;
     }
-    if (pageSide(l, vec2(-0.49*0.74, 0.72*0.72), p) > 0.0) return 7;
-    if (pageSide(l, vec2(0.0, 0.72), p) > 0.0) return 6;
-    if (pageSide(r, vec2(0.48*0.74, 0.74*0.72), p) > 0.0) return 5;
+    if (pageSide(l, vec2(-0.49*0.74, 0.72*0.72), p) > 0.0) {
+        return 7;
+    }
+    if (pageSide(l, vec2(0.0, 0.72), p) > 0.0) {
+        return 6;
+    }
+    if (pageSide(r, vec2(0.48*0.74, 0.74*0.72), p) > 0.0) {
+        return 5;
+    }
     return 4;
 }
 
@@ -368,19 +401,25 @@ vec4 pageStoneSample(vec2 q, float shadowDrop, float lift, vec3 warm) {
         vec3 gem = facet < 4 ? mix(warm, PAGE_IVORY, PAGE_GEM_LIGHT[facet]) : mix(vec3(22, 21, 25), warm, PAGE_GEM_LIGHT[facet]);
         return vec4(mix(PAGE_WELL[facet], gem, lift), 1.0);
     }
-    if (hull <= 0.73) return vec4(37, 38, 40, 1);
+    if (hull <= 0.73) {
+        return vec4(37, 38, 40, 1);
+    }
     vec3 rim = mix(vec3(76, 68, 59), PAGE_IVORY, PAGE_RIM_LIGHT[side] * (0.62 + 0.38 * lift));
     return vec4(rim, 1.0);
 }
 
 void pageStone(inout vec4 layer, float radius, float position, float size, float alpha, float lift, vec2 pixel) {
-    if (alpha <= 0.0) return;
+    if (alpha <= 0.0) {
+        return;
+    }
     float angle = position * 10.4 / radius;
     vec2 axis = vec2(cos(angle), -sin(angle));
     vec2 p = localPoint(wheelPos, axis) - vec2(0.0, radius);
     vec2 halfSize = mix(vec2(3.15, 1.67), vec2(4.40, 3.02), lift);
     vec2 extent = size * halfSize;
-    if (any(greaterThan(abs(p), 1.09 * extent + vec2(0.0, 0.22 * size) + max(pixel.x, pixel.y)))) return;
+    if (any(greaterThan(abs(p), 1.09 * extent + vec2(0.0, 0.22 * size) + max(pixel.x, pixel.y)))) {
+        return;
+    }
 
     vec2 q = p / extent;
     vec2 dx = localPoint(vec2(pixel.x, 0.0), axis) / extent;
@@ -393,13 +432,17 @@ void pageStone(inout vec4 layer, float radius, float position, float size, float
         vec2 sampleOffset = (vec2(i, yRank[i]) + 0.5) / 16.0 - 0.5;
         sum += pageStoneSample(q + dx * sampleOffset.x + dy * sampleOffset.y, 0.22 / halfSize.y, lift, warm);
     }
-    if (sum.a > 0.0) over(layer, sum.rgb / (255.0 * sum.a), alpha * sum.a / 16.0);
+    if (sum.a > 0.0) {
+        over(layer, sum.rgb / (255.0 * sum.a), alpha * sum.a / 16.0);
+    }
 }
 
 void pagination(inout vec4 layer, float rim, vec2 pixel) {
     float radius = max(1.0, min(rim + SlotMetrics.z + 5.0, ceil(Viewport.y * 0.5) - 4.5));
     // Only the small band beneath the wheel needs an angular lookup.
-    if (abs(wheelPos.x) > 42.0 || wheelPos.y > radius + 5.0 || wheelPos.y < radius - 5.0 - 670.0 / radius) return;
+    if (abs(wheelPos.x) > 42.0 || wheelPos.y > radius + 5.0 || wheelPos.y < radius - 5.0 - 670.0 / radius) {
+        return;
+    }
     int visible = min(int(PageInfo.y), 7);
     float lastWindow = PageInfo.y - float(visible);
     float window = clamp(PageWindow, 0.0, lastWindow);
@@ -430,7 +473,9 @@ float discVisibility(float r, float angle, float rim) {
     float rimLight = 0.20 * smoothstep(35.0, 130.0, opening) + 0.80 * smoothstep(side - 0.13, side + 0.09, sweep);
     float rimBand = smoothstep(rim - 12.0, rim - 5.0, r);
     float openingMask = aperture * mix(1.0, rimLight, rimBand);
-    if (closing <= 0.0) return openingMask;
+    if (closing <= 0.0) {
+        return openingMask;
+    }
     float retreat = 1.0 - smoothstep(5.0 + 20.0 * (1.0 - side), 97.0 + 15.0 * (1.0 - side), closing);
     float closingFront = mix(rim + 18.0, -9.0, smoothstep(6.0, 142.0, closing));
     return openingMask * smoothstep(r - 9.0, r + 9.0, closingFront) * mix(1.0, retreat, rimBand);
@@ -464,7 +509,9 @@ void main() {
     float y = clamp((wheelPos.y + floor(Viewport.y * 0.5)) / Viewport.y, 0.0, 1.0);
     vec3 shade = mix(vec3(23, 16, 33), vec3(16, 9, 26), y) / 255.0;
     float alpha = mix(64.0, 102.0, y) / 255.0;
-    if (moving) alpha *= smoothstep(0.0, 155.0, opening) * (1.0 - smoothstep(0.0, 150.0, closing));
+    if (moving) {
+        alpha *= smoothstep(0.0, 155.0, opening) * (1.0 - smoothstep(0.0, 150.0, closing));
+    }
     vec4 layer = vec4(shade * alpha, alpha);
     vec3 metal = mix(vec3(0.74, 0.55, 0.33), 0.22 + 0.64 * AccentColor, 0.21);
     if (r < rim + 11.0) {
@@ -519,36 +566,48 @@ void main() {
         over(layer, INK, 0.86 * band(inlay, RailMetrics.z, aa));
         vec3 inlayMetal = mix(metal, 0.13 + 0.73 * AccentColor, 0.66);
         metalRail(layer, inlay, 0.58, -radial, aa, inlayMetal);
-        if (r > rim - 7.5) ruler(layer, r, rim, angle, aa, metal);
+        if (r > rim - 7.5) {
+            ruler(layer, r, rim, angle, aa, metal);
+        }
         metalRail(layer, r - (rim - 1.05), 0.57, -radial, aa, metal);
         metalRail(layer, r - (rim + 1.20), 0.78, radial, aa, metal);
         over(layer, highlight, lip * band(r - (HoverSector.y - 0.7), 0.84, aa));
         if (r > rim - 7.5) {
             bezelMark(layer, discPos, angle, rim, pixel, metal);
         }
-        if (moving) layer = mix(backdrop, layer, discVisibility(r, angle, rim));
+        if (moving) {
+            layer = mix(backdrop, layer, discVisibility(r, angle, rim));
+        }
     }
     float screenRadius = r * discScale;
     if (screenRadius < rim + 11.0 && Transition.z > 0.0) {
         vec4 disc = layer;
         sockets(layer, screenPixel, metal);
-        if (Transition.z < 1.0) layer = mix(disc, layer, Transition.z);
+        if (Transition.z < 1.0) {
+            layer = mix(disc, layer, Transition.z);
+        }
     }
     if (screenRadius < min(hub, NEEDLE_FRONT + 3.0)) {
         float scale = moving ? (0.81 + 0.19 * smoothstep(0.0, 97.0, opening)) * (1.0 - 0.13 * smoothstep(42.0, 148.0, closing)) : 1.0;
         vec4 disc = layer;
         compass(layer, screenPixel, metal, scale);
-        if (moving) layer = mix(disc, layer, smoothstep(0.0, 65.0, opening) * (1.0 - smoothstep(49.0, 150.0, closing)));
+        if (moving) {
+            layer = mix(disc, layer, smoothstep(0.0, 65.0, opening) * (1.0 - smoothstep(49.0, 150.0, closing)));
+        }
     }
     if (screenRadius > rim + 8.0 && screenRadius < rim + SlotMetrics.z) {
         vec4 disc = layer;
         pointer(layer, screenPixel, metal);
-        if (moving) layer = mix(disc, layer, smoothstep(80.0, 181.0, opening) * (1.0 - smoothstep(0.0, 66.0, closing)));
+        if (moving) {
+            layer = mix(disc, layer, smoothstep(80.0, 181.0, opening) * (1.0 - smoothstep(0.0, 66.0, closing)));
+        }
     }
     if (PageInfo.y > 1.0) {
         vec4 before = layer;
         pagination(layer, rim, screenPixel);
-        if (moving) layer = mix(before, layer, smoothstep(95.0, 205.0, opening) * (1.0 - smoothstep(0.0, 78.0, closing)));
+        if (moving) {
+            layer = mix(before, layer, smoothstep(95.0, 205.0, opening) * (1.0 - smoothstep(0.0, 78.0, closing)));
+        }
     }
     fragColor = vec4(layer.rgb / max(layer.a, 1e-8), layer.a);
 }
