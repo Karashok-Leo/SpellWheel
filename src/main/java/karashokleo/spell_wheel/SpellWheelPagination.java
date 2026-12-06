@@ -5,7 +5,7 @@ import java.util.Arrays;
 public final class SpellWheelPagination
 {
     private static final int MAX_VISIBLE = 7;
-    private static final float TURN_DURATION_MS = 200f;
+    public static final int TURN_DURATION_MS = 200;
     public final float[] lifts = new float[MAX_VISIBLE];
     public float windowStart;
 
@@ -36,7 +36,6 @@ public final class SpellWheelPagination
         System.arraycopy(lifts, 0, startLifts, 0, MAX_VISIBLE);
         boolean wrapped = Math.abs(next - page) > 1;
         page = next;
-        // On wrap, crossfade the end sockets in place instead of scrolling across every page.
         if (wrapped) windowStart = targetWindow();
         startFirst = Math.round(windowStart);
         startWindow = windowStart;
@@ -46,7 +45,7 @@ public final class SpellWheelPagination
     public void update(long now)
     {
         if (turnTime < 0) return;
-        float t = Math.min(1f, Math.max(0f, (now - turnTime) / TURN_DURATION_MS));
+        float t = Math.min(1f, Math.max(0f, (now - turnTime) / (float) TURN_DURATION_MS));
         t *= t * (3f - 2f * t);
         windowStart = startWindow + (targetWindow() - startWindow) * t;
         int first = Math.round(windowStart);

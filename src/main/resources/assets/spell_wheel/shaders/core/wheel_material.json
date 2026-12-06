@@ -26,6 +26,8 @@
     { "name": "MotionPhase", "type": "float", "count": 1, "values": [0] },
     { "name": "EquippedScale", "type": "float", "count": 1, "values": [1] },
     { "name": "FaceTransform", "type": "float", "count": 48, "values": [0] },
+    { "name": "Transition", "type": "float", "count": 3, "values": [225, 0, 1] },
+    { "name": "PageTurn", "type": "float", "count": 3, "values": [1, 0, 0] },
     { "name": "SlotSelection", "type": "float", "count": 2, "values": [-1, -1] },
     { "name": "AccentColor", "type": "float", "count": 3, "values": [1, 1, 1] },
     { "name": "RailMetrics", "type": "float", "count": 3, "values": [0.76, 5.6, 1.12] },

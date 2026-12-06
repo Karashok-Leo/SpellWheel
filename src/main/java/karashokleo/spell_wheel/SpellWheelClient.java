@@ -3,6 +3,7 @@ package karashokleo.spell_wheel;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.option.GameOptions;
@@ -36,11 +37,23 @@ public final class SpellWheelClient implements ClientModInitializer
     private static boolean enabled = true;
     private static boolean wheelHeld;
     private static boolean toggleHeld;
+    private static final SpellWheelOverlay OVERLAY = new SpellWheelOverlay();
 
     @Override
     public void onInitializeClient()
     {
         SpellWheelMaterial.register();
+        SpellWheelFade.register();
+        HudRenderCallback.EVENT.register((context, delta) ->
+        {
+            var client = MinecraftClient.getInstance();
+            if (!enabled || !canPlay(client) || (client.currentScreen != null && !(client.currentScreen instanceof SpellWheelScreen)))
+            {
+                OVERLAY.clear();
+                return;
+            }
+            OVERLAY.render(context, client, delta);
+        });
         wheel = register("open_wheel", GLFW.GLFW_KEY_V);
         toggle = register("toggle", GLFW.GLFW_KEY_SEMICOLON);
         ClientTickEvents.START_CLIENT_TICK.register(SpellWheelClient::startTick);
@@ -109,6 +122,7 @@ public final class SpellWheelClient implements ClientModInitializer
         {
             owner = client.player;
             selected = null;
+            OVERLAY.clear();
         }
         boolean toggled = consumePresses(toggle) && !toggleHeld;
         toggleHeld = isHeld(client, toggle, toggleHeld);
@@ -155,7 +169,9 @@ public final class SpellWheelClient implements ClientModInitializer
         if (chosen != null)
         {
             var slots = SpellHotbar.INSTANCE.slots.stream().filter(SpellWheelClient::selectable).toList();
-            client.setScreen(new SpellWheelScreen(slots, chosen.spell().id(), wheel, toggle));
+            var window = client.getWindow();
+            OVERLAY.open(slots, chosen.spell().id(), wheel, window.getScaledWidth(), window.getScaledHeight());
+            client.setScreen(new SpellWheelScreen(OVERLAY, wheel, toggle));
         }
     }
 

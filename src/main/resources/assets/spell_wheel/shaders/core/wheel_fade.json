@@ -1,0 +1,9 @@
+{
+  "vertex": "spell_wheel:wheel_fade",
+  "fragment": "spell_wheel:wheel_fade",
+  "attributes": [],
+  "samplers": [{ "name": "Previous" }],
+  "uniforms": [
+    { "name": "Origin", "type": "int", "count": 2, "values": [0, 0] }
+  ]
+}

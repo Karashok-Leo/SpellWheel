@@ -18,6 +18,8 @@ uniform float SlotLift[8];   // eased hover response, also used to place the ico
 uniform float EquippedScale; // front face and sprite scale about their shared socket center
 uniform float FaceTransform[48]; // row-major 2x2 basis and perspective vector for each square
 uniform float MotionPhase;   // one slow cycle in [0, 1)
+uniform vec3 Transition;     // opening ms, closing ms, card visibility shared with the sprites
+uniform vec3 PageTurn;       // cosine, sine and pass (0 all, 1 base, 2 front faces)
 uniform vec3 RailMetrics;    // hub rail half, inlay inset, inlay half
 uniform vec4 SlotMetrics;    // face half, hover lift scale, pointer margin, icon half
 
@@ -91,11 +93,11 @@ float facetLight(vec2 p, vec2 axis, vec2 extent, vec2 pixel) {
     return dot(face, localPoint(LIGHT, axis));
 }
 
-void bezelMark(inout vec4 layer, float angle, float rim, vec2 pixel, vec3 metal) {
+void bezelMark(inout vec4 layer, vec2 discPos, float angle, float rim, vec2 pixel, vec3 metal) {
     float index = floor(angle / (PI * 0.25) + 0.5);
     float a = index * PI * 0.25 - PI * 0.5;
     vec2 axis = vec2(cos(a), sin(a));
-    vec2 p = localPoint(wheelPos, axis) - vec2(rim + 2.0, 0.0);
+    vec2 p = localPoint(discPos, axis) - vec2(rim + 2.0, 0.0);
     bool cardinal = mod(index, 2.0) == 0.0;
     vec2 extent = cardinal ? vec2(6.0, 4.9) : vec2(4.1, 3.1);
     if (any(greaterThan(abs(p), extent + 3.0))) return;
@@ -163,9 +165,9 @@ float needleMask(vec2 p, float size, vec2 axis, vec2 pixel) {
     return mask;
 }
 
-void compass(inout vec4 layer, vec2 pixel, vec3 metal) {
+void compass(inout vec4 layer, vec2 pixel, vec3 metal, float needleScale) {
     vec2 axis = Dial.xy;
-    float scale = min(1.0, (WheelRadii.x - 4.0) / NEEDLE_FRONT);
+    float scale = min(1.0, (WheelRadii.x - 4.0) / NEEDLE_FRONT) * needleScale;
     vec2 p = localPoint(wheelPos, axis) / scale;
     vec2 footprint = pixel / scale;
     vec2 under = p + localPoint(LIGHT * 0.82, axis);
@@ -216,35 +218,51 @@ void sockets(inout vec4 layer, vec2 pixel, vec3 metal) {
     int count = int(SlotCount);
     int equipped = int(SlotSelection.y);
     const vec2 axis = vec2(1.0, 0.0);
+    float arrivalScale = 0.92 + 0.08 * Transition.z;
+    mat2 rotation = mat2(PageTurn.xy, tangent(PageTurn.xy));
+    bool mounts = PageTurn.z != 2.0, faces = PageTurn.z != 1.0;
     for (int order = 0; order < count; order++) {
         int i = order;
         if (equipped >= 0 && order >= equipped) i = order == count - 1 ? equipped : order + 1;
         int base = i * 4;
         bool chosen = i == equipped;
         float lift = SlotLift[i];
-        float scale = 1.0 + SlotMetrics.y * lift;
-        vec2 delta = wheelPos - vec2(SlotData[base], SlotData[base + 1]);
+        float scale = (1.0 + SlotMetrics.y * lift) * arrivalScale;
+        vec2 center = vec2(SlotData[base], SlotData[base + 1]);
+        if (Transition.z < 1.0) center -= center / max(length(center), 0.001) * (2.65 * (1.0 - Transition.z));
+        vec2 delta = wheelPos - center;
+        vec2 faceDelta = wheelPos - rotation * center;
         vec2 p = delta / scale;
         vec2 footprint = pixel / scale;
         float radius = SlotData[base + 2];
-        float faceScale = chosen ? EquippedScale : scale;
-        float reach = max((radius + 5.5) * scale, 15.5 * faceScale + 2.0);
-        if (max(abs(delta.x), abs(delta.y)) > reach) continue;
+        float faceScale = chosen ? EquippedScale * arrivalScale : scale;
+        if (max(abs(delta.x), abs(delta.y)) > (radius + 5.5) * scale && max(abs(faceDelta.x), abs(faceDelta.y)) > 15.5 * faceScale + 2.0) continue;
         int f = 6 * i;
         mat2 basis = mat2(FaceTransform[f], FaceTransform[f+2], FaceTransform[f+1], FaceTransform[f+3]);
         vec2 perspective = vec2(FaceTransform[f+4], FaceTransform[f+5]);
         mat2 inverseBasis = inverse(basis);
-        vec2 face = facePoint(delta, inverseBasis, perspective);
+        vec2 face = facePoint(faceDelta, inverseBasis, perspective);
         mat2 jacobian = (1.0 + dot(perspective, face)) * (inverseBasis + outerProduct(face, perspective * inverseBasis));
         vec2 facePixel = abs(jacobian[0]) * pixel.x + abs(jacobian[1]) * pixel.y;
         float height = 0.2 + 2.1 * lift;
         vec2 under = p + LIGHT * (0.7 + height);
         vec2 penumbra = footprint + vec2(0.48 + 0.48 * height);
-        float shadow = max(
-            cutMask(under, axis, vec2(radius + 0.4), false, penumbra),
-            boxMask(facePoint(under * scale, inverseBasis, perspective) / scale, vec2(9.2), penumbra)
-        );
-        over(layer, INK * 0.56, shadow * (0.51 + 0.21 * lift));
+        vec2 faceUnder = under * scale + (faceDelta - delta);
+        float strength = 0.51 + 0.21 * lift;
+        float mountShadow = cutMask(under, axis, vec2(radius + 0.4), false, penumbra);
+        float faceShadow = faces ? boxMask(facePoint(faceUnder, inverseBasis, perspective) / scale, vec2(9.2), penumbra) : 0.0;
+        float outlineMask = cutMask(p, axis, vec2(radius + 0.35), false, footprint);
+        float metalMask = cutMask(p, axis, vec2(radius), false, footprint);
+        float backingMask = cutMask(p, axis, vec2(radius - (chosen ? 0.82 : 1.35)), false, footprint);
+        if (mounts) {
+            over(layer, INK * 0.56, max(mountShadow, faceShadow) * strength);
+        } else {
+            // The combined shadow sits behind the mount. Emit only its exposed excess
+            // when the page's moving faces are drawn separately above that mount.
+            float uncovered = (1.0 - outlineMask) * (1.0 - metalMask) * (1.0 - backingMask);
+            float excess = max(0.0, faceShadow - mountShadow) * strength / (1.0 - mountShadow * strength);
+            over(layer, INK * 0.56, excess * uncovered);
+        }
 
         vec3 school = slotColor(i);
         float key = facetLight(p, axis, vec2(radius), footprint);
@@ -253,30 +271,33 @@ void sockets(inout vec4 layer, vec2 pixel, vec3 metal) {
         float diagonal = dot(p, vec2(0.82, -0.57));
         float catchLight = (1.0 - smoothstep(0.6, 4.2, abs(diagonal - mix(-15.0, 15.0, lift)))) * (4.0 * lift * (1.0 - lift));
         float glint = 0.56 * catchLight;
-        over(layer, INK, cutMask(p, axis, vec2(radius + 0.35), false, footprint));
-        over(layer, mix(edge, IVORY, glint), cutMask(p, axis, vec2(radius), false, footprint));
-        vec3 backing = mix(INK + 0.03, alloy * 0.45, 0.48 + 0.27 * key);
-        if (chosen) {
-            bool horizontal = abs(p.x) > abs(p.y);
-            vec2 facet = horizontal ? p : p.yx;
-            float aa = max(footprint.x, footprint.y);
-            float split = smoothstep(-0.5 * aa, 0.5 * aa, -facet.y);
-            float tip = clamp((abs(facet.x) - 9.0) / max(radius - 9.0, 1.0), 0.0, 1.0);
-            float facing = sign(facet.x) * (horizontal ? LIGHT.x : LIGHT.y);
-            vec3 pigment = school / max(0.45, max(school.r, max(school.g, school.b)));
-            vec3 deep = 0.035 + 0.41 * pigment;
-            vec3 lit = mix(0.12 + 0.85 * pigment, IVORY, 0.20);
-            backing = mix(deep, lit, clamp(0.15 + 0.58 * split + 0.16 * facing + 0.12 * tip, 0.0, 1.0));
-            float reflection = 0.5 + 0.5 * cos(TAU * MotionPhase + dot(p, vec2(0.18, -0.13)));
-            float ridge = band(facet.y, 0.26, aa) * (0.30 + 0.25 * reflection) * tip;
-            backing = mix(backing, mix(pigment, IVORY, 0.70), ridge);
+        if (mounts) {
+            over(layer, INK, outlineMask);
+            over(layer, mix(edge, IVORY, glint), metalMask);
+            vec3 backing = mix(INK + 0.03, alloy * 0.45, 0.48 + 0.27 * key);
+            if (chosen) {
+                bool horizontal = abs(p.x) > abs(p.y);
+                vec2 facet = horizontal ? p : p.yx;
+                float aa = max(footprint.x, footprint.y);
+                float split = smoothstep(-0.5 * aa, 0.5 * aa, -facet.y);
+                float tip = clamp((abs(facet.x) - 9.0) / max(radius - 9.0, 1.0), 0.0, 1.0);
+                float facing = sign(facet.x) * (horizontal ? LIGHT.x : LIGHT.y);
+                vec3 pigment = school / max(0.45, max(school.r, max(school.g, school.b)));
+                vec3 deep = 0.035 + 0.41 * pigment;
+                vec3 lit = mix(0.12 + 0.85 * pigment, IVORY, 0.20);
+                backing = mix(deep, lit, clamp(0.15 + 0.58 * split + 0.16 * facing + 0.12 * tip, 0.0, 1.0));
+                float reflection = 0.5 + 0.5 * cos(TAU * MotionPhase + dot(p, vec2(0.18, -0.13)));
+                float ridge = band(facet.y, 0.26, aa) * (0.30 + 0.25 * reflection) * tip;
+                backing = mix(backing, mix(pigment, IVORY, 0.70), ridge);
+            }
+            over(layer, backing, backingMask);
         }
-        over(layer, backing, cutMask(p, axis, vec2(radius - (chosen ? 0.82 : 1.35)), false, footprint));
 
+        if (!faces) continue;
         if (chosen) {
             float cardHeight = 1.0 - 0.18 * cos(TAU * MotionPhase);
-            vec2 cast = facePoint(delta + LIGHT * cardHeight, inverseBasis, perspective);
-            vec2 edge = abs(cast) - vec2(8.7 * EquippedScale);
+            vec2 cast = facePoint(faceDelta + LIGHT * (cardHeight * arrivalScale), inverseBasis, perspective);
+            vec2 edge = abs(cast) - vec2(8.7 * faceScale);
             float distance = length(max(edge, 0.0)) + min(max(edge.x, edge.y), 0.0);
             float soft = 0.95 + 0.51 * cardHeight + 0.5 * max(pixel.x, pixel.y);
             over(layer, INK * 0.54, 0.73 * (1.0 - smoothstep(-soft, soft, distance)));
@@ -399,25 +420,61 @@ void pagination(inout vec4 layer, float rim, vec2 pixel) {
     }
 }
 
+// Layer filters operate on premultiplied composites so overlapping cuts fade as one surface.
+float discVisibility(float r, float angle, float rim) {
+    float opening = Transition.x, closing = Transition.y;
+    float side = abs(mod(angle + PI, TAU) - PI) / PI;
+    float front = (rim + 24.0) * smoothstep(0.0, 158.0, opening) - 7.0;
+    float aperture = smoothstep(r - 7.0, r + 7.0, front);
+    float sweep = 1.25 * smoothstep(26.0, 225.0, opening) - 0.14;
+    float rimLight = 0.20 * smoothstep(35.0, 130.0, opening) + 0.80 * smoothstep(side - 0.13, side + 0.09, sweep);
+    float rimBand = smoothstep(rim - 12.0, rim - 5.0, r);
+    float openingMask = aperture * mix(1.0, rimLight, rimBand);
+    if (closing <= 0.0) return openingMask;
+    float retreat = 1.0 - smoothstep(5.0 + 20.0 * (1.0 - side), 97.0 + 15.0 * (1.0 - side), closing);
+    float closingFront = mix(rim + 18.0, -9.0, smoothstep(6.0, 142.0, closing));
+    return openingMask * smoothstep(r - 9.0, r + 9.0, closingFront) * mix(1.0, retreat, rimBand);
+}
+
 void main() {
-    vec2 pixel = max(fwidth(wheelPos), vec2(0.001));
-    float r = length(wheelPos);
+    float opening = Transition.x, closing = Transition.y;
+    if (opening <= 0.0 || closing >= 150.0) {
+        fragColor = vec4(0.0);
+        return;
+    }
+    vec2 screenPixel = max(fwidth(wheelPos), vec2(0.001));
+    if (PageTurn.z == 2.0) {
+        vec4 faces = vec4(0.0);
+        if (length(wheelPos) < WheelRadii.y + 11.0) {
+            vec3 metal = mix(vec3(0.74, 0.55, 0.33), 0.22 + 0.64 * AccentColor, 0.21);
+            sockets(faces, screenPixel, metal);
+        }
+        fragColor = vec4(faces.rgb / max(faces.a, 1e-8), faces.a);
+        return;
+    }
+    bool moving = opening < 225.0 || closing > 0.0;
+    float discScale = moving ? (0.967 + 0.033 * smoothstep(0.0, 170.0, opening)) * (1.0 - 0.05 * smoothstep(0.0, 144.0, closing)) : 1.0;
+    vec2 discPos = wheelPos / discScale;
+    vec2 pixel = screenPixel / discScale;
+    float r = length(discPos);
     float aa = max(fwidth(r), max(pixel.x, pixel.y));
     float hub = WheelRadii.x, rim = WheelRadii.y;
-    vec2 radial = wheelPos / max(r, 0.001);
-    float angle = r > 0.001 ? atan(wheelPos.y, wheelPos.x) + PI * 0.5 : 0.0;
+    vec2 radial = discPos / max(r, 0.001);
+    float angle = r > 0.001 ? atan(discPos.y, discPos.x) + PI * 0.5 : 0.0;
     float y = clamp((wheelPos.y + floor(Viewport.y * 0.5)) / Viewport.y, 0.0, 1.0);
     vec3 shade = mix(vec3(23, 16, 33), vec3(16, 9, 26), y) / 255.0;
     float alpha = mix(64.0, 102.0, y) / 255.0;
+    if (moving) alpha *= smoothstep(0.0, 155.0, opening) * (1.0 - smoothstep(0.0, 150.0, closing));
     vec4 layer = vec4(shade * alpha, alpha);
     vec3 metal = mix(vec3(0.74, 0.55, 0.33), 0.22 + 0.64 * AccentColor, 0.21);
     if (r < rim + 11.0) {
+        vec4 backdrop = layer;
         float outline = rim + 1.8;
-        float shadowDist = length(wheelPos - vec2(0.6, 0.9)) - outline;
+        float shadowDist = length(discPos - vec2(0.6, 0.9)) - outline;
         float shadow = (1.0 - smoothstep(0.0, 3.4, shadowDist)) * smoothstep(rim - 0.5, outline, r);
         over(layer, INK, 0.35 * shadow);
         float face = smoothstep(hub - aa, hub + aa, r);
-        float sky = smoothstep(-0.58, 0.91, dot(wheelPos / rim, LIGHT));
+        float sky = smoothstep(-0.58, 0.91, dot(discPos / rim, LIGHT));
         vec3 shadeColor = mix(INK, AccentColor * 0.15, 0.38);
         vec3 skyColor = mix(vec3(0.39, 0.42, 0.48), 0.12 + 0.52 * AccentColor, 0.48);
         vec3 enamel = mix(shadeColor, skyColor, sky * sky);
@@ -467,12 +524,31 @@ void main() {
         metalRail(layer, r - (rim + 1.20), 0.78, radial, aa, metal);
         over(layer, highlight, lip * band(r - (HoverSector.y - 0.7), 0.84, aa));
         if (r > rim - 7.5) {
-            bezelMark(layer, angle, rim, pixel, metal);
+            bezelMark(layer, discPos, angle, rim, pixel, metal);
         }
-        sockets(layer, pixel, metal);
-        if (r < min(hub, NEEDLE_FRONT + 3.0)) compass(layer, pixel, metal);
+        if (moving) layer = mix(backdrop, layer, discVisibility(r, angle, rim));
     }
-    if (r > rim + 8.0 && r < rim + SlotMetrics.z) pointer(layer, pixel, metal);
-    if (PageInfo.y > 1.0) pagination(layer, rim, pixel);
-    fragColor = vec4(layer.rgb / layer.a, layer.a);
+    float screenRadius = r * discScale;
+    if (screenRadius < rim + 11.0 && Transition.z > 0.0) {
+        vec4 disc = layer;
+        sockets(layer, screenPixel, metal);
+        if (Transition.z < 1.0) layer = mix(disc, layer, Transition.z);
+    }
+    if (screenRadius < min(hub, NEEDLE_FRONT + 3.0)) {
+        float scale = moving ? (0.81 + 0.19 * smoothstep(0.0, 97.0, opening)) * (1.0 - 0.13 * smoothstep(42.0, 148.0, closing)) : 1.0;
+        vec4 disc = layer;
+        compass(layer, screenPixel, metal, scale);
+        if (moving) layer = mix(disc, layer, smoothstep(0.0, 65.0, opening) * (1.0 - smoothstep(49.0, 150.0, closing)));
+    }
+    if (screenRadius > rim + 8.0 && screenRadius < rim + SlotMetrics.z) {
+        vec4 disc = layer;
+        pointer(layer, screenPixel, metal);
+        if (moving) layer = mix(disc, layer, smoothstep(80.0, 181.0, opening) * (1.0 - smoothstep(0.0, 66.0, closing)));
+    }
+    if (PageInfo.y > 1.0) {
+        vec4 before = layer;
+        pagination(layer, rim, screenPixel);
+        if (moving) layer = mix(before, layer, smoothstep(95.0, 205.0, opening) * (1.0 - smoothstep(0.0, 78.0, closing)));
+    }
+    fragColor = vec4(layer.rgb / max(layer.a, 1e-8), layer.a);
 }
